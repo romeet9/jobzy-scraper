@@ -52,6 +52,7 @@ Your Jobzy website can read that URL directly.
 }
 ```
 
+- `jd` names the file in `data/jd/` that holds the job's full description (shown in the dashboard's pop-up). Descriptions come from the Greenhouse, Lever and Ashby public job APIs, or from the job page itself, and are fetched once per job.
 - `first_seen` is the first day the scraper found the job, so you can show a "New" badge.
 - Jobs that disappear from the boards drop out of the file the next day.
 - YC jobs show `posted` (for example "2 months ago") instead of `posted_at`, plus `yc_batch`, `experience` and `visa`.

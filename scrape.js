@@ -2,6 +2,7 @@
 // and writes every matching job to data/jobs.json.
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
+import { attachDescriptions } from './jd.js';
 import {
   SEARCH_TERMS, ROLES, EXCLUDE, HARDWARE_COMPANIES, INVESTOR_ALIASES, BOARDS, YC_PAGES, MAX_LOAD_MORE, STOP_AFTER_EMPTY_PAGES,
 } from './config.js';
@@ -26,8 +27,11 @@ function investorName(name) {
 
 function prettyStage(s) {
   if (!s || /unknown|other/i.test(s)) return null;
-  return String(s).replace(/_/g, ' ').replace(/\b\w/, (c) => c.toUpperCase());
+  return String(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bIpo\b/, 'IPO');
 }
+
+const companyKey = (c) => c.toLowerCase().replace(/\(.*?\)/g, '').replace(/[,.]|\b(inc|llc|ltd|gmbh|ai|industries|technologies|labs|hq|co|corp|wholesale)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const cleanTitle = (t) => t.replace(/\s+\|\s+[^|]+$/, '').trim(); // drops a trailing "| Company"
 
 function stripTracking(url) {
   if (!url) return null;
@@ -115,7 +119,7 @@ async function scrapeConsider(page, board, term, add) {
 }
 
 // ---------- Getro boards (General Catalyst, Accel) ----------
-function getroJob(j) {
+function getroJob(j, board) {
   const o = j.organization || {};
   return {
     title: j.title,
@@ -127,13 +131,14 @@ function getroJob(j) {
       : null,
     posted_at: toIso(j.createdAt),
     apply_url: j.url,
+    job_page: o.slug && j.slug ? `${board.url.replace(/\/jobs$/, '')}/companies/${o.slug}/jobs/${j.slug}` : null,
     company_stage: o.stage,
   };
 }
 
 async function scrapeGetro(page, board, term, add) {
   let matched = 0;
-  const addOne = (j) => { if (add(getroJob(j))) matched++; };
+  const addOne = (j) => { if (add(getroJob(j, board))) matched++; };
   const handler = async (res) => {
     if (!/api\.getro\.com\/.*\/search\/jobs/.test(res.url()) || res.status() !== 200) return;
     const data = await res.json().catch(() => null);
@@ -251,11 +256,11 @@ async function main() {
     let found = 0;
     const hits = new Set();
     const add = (raw) => {
-      const title = clean(raw.title);
+      const title = cleanTitle(clean(raw.title));
       const company = clean(raw.company);
       const role = roleFor(title, company);
       if (!role || !company) return false;
-      const id = `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '-');
+      const id = `${companyKey(company)}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '-');
       hits.add(id);
       const existing = jobs.get(id);
       const locations = (raw.locations || []).map(clean).filter(Boolean);
@@ -299,6 +304,8 @@ async function main() {
     sources.push({ investor: board.investor, board: board.url || 'ycombinator.com/jobs', found: hits.size, unique: found, ok: !error, error });
     await page.close();
   }
+  // Full job descriptions for the pop-up (only for jobs that don't have one saved yet).
+  await attachDescriptions([...jobs.values()], context);
   await browser.close();
 
   const list = [...jobs.values()]
