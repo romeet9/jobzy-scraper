@@ -52,6 +52,7 @@ Your Jobzy website can read that URL directly.
 }
 ```
 
+- `exp` is the years of experience the job asks for: `{ min, max, text }`, read from the description ("5+ years of product design experience"), from YC's own field, or estimated from the title when nothing is stated (`estimated: true`). It is `null` when unknown.
 - `jd` names the file in `data/jd/` that holds the job's full description (shown in the dashboard's pop-up). Descriptions come from the Greenhouse, Lever and Ashby public job APIs, or from the job page itself, and are fetched once per job.
 - `first_seen` is the first day the scraper found the job, so you can show a "New" badge.
 - Jobs that disappear from the boards drop out of the file the next day.

@@ -8,6 +8,7 @@
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import sanitizeHtml from 'sanitize-html';
+import { extractExperience, parseListedExperience, estimateFromTitle } from './experience.js';
 
 const DIR = 'data/jd';
 const MAX_CHARS = 60000;
@@ -113,7 +114,11 @@ export async function attachDescriptions(jobs, context) {
     const fid = jdFileId(job.id);
     if (existing.has(fid)) {
       job.jd = fid;
-      try { job.summary = preview(JSON.parse(await fs.readFile(`${DIR}/${fid}.json`, 'utf8')).html); } catch {}
+      try {
+        const html = JSON.parse(await fs.readFile(`${DIR}/${fid}.json`, 'utf8')).html;
+        job.summary = preview(html);
+        job.exp = extractExperience(html);
+      } catch {}
     } else todo.push(job);
   }
   console.log(`\nJob descriptions: ${jobs.length - todo.length} already saved, ${todo.length} to fetch`);
@@ -124,6 +129,7 @@ export async function attachDescriptions(jobs, context) {
     await fs.writeFile(`${DIR}/${fid}.json`, JSON.stringify({ id: job.id, source: result.source, fetched_at: new Date().toISOString(), html: result.html }));
     job.jd = fid;
     job.summary = preview(result.html);
+    job.exp = extractExperience(result.html);
     return true;
   };
 
@@ -149,5 +155,12 @@ export async function attachDescriptions(jobs, context) {
     await sleep(600);
   }
   await page.close();
+
+  // Years of experience: YC's own field first, then the description, then an estimate from the title.
+  for (const job of jobs) {
+    job.exp = parseListedExperience(job.experience) || job.exp || estimateFromTitle(job.title) || null;
+  }
+  const stated = jobs.filter((j) => j.exp && !j.exp.estimated).length;
+  console.log(`  experience: ${stated} stated, ${jobs.filter((j) => j.exp?.estimated).length} estimated from title, ${jobs.filter((j) => !j.exp).length} unknown`);
   console.log(`  ${fromPages} from job pages, ${needPage.length - fromPages} without a description`);
 }
