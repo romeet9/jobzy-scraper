@@ -35,6 +35,14 @@ export function clean(html) {
   return out.length > MAX_CHARS ? out.slice(0, MAX_CHARS) : out;
 }
 
+// A short plain-text preview for the job card (first ~320 characters of the description).
+export function preview(html) {
+  const t = html.replace(/<\/(p|li|h3|h4)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  if (t.length <= 320) return t;
+  const cut = t.slice(0, 320);
+  return cut.slice(0, cut.lastIndexOf(' ')) + '…';
+}
+
 const textLength = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().length;
 
 async function getJson(url) {
@@ -103,8 +111,10 @@ export async function attachDescriptions(jobs, context) {
   const todo = [];
   for (const job of jobs) {
     const fid = jdFileId(job.id);
-    if (existing.has(fid)) job.jd = fid;
-    else todo.push(job);
+    if (existing.has(fid)) {
+      job.jd = fid;
+      try { job.summary = preview(JSON.parse(await fs.readFile(`${DIR}/${fid}.json`, 'utf8')).html); } catch {}
+    } else todo.push(job);
   }
   console.log(`\nJob descriptions: ${jobs.length - todo.length} already saved, ${todo.length} to fetch`);
 
@@ -113,6 +123,7 @@ export async function attachDescriptions(jobs, context) {
     const fid = jdFileId(job.id);
     await fs.writeFile(`${DIR}/${fid}.json`, JSON.stringify({ id: job.id, source: result.source, fetched_at: new Date().toISOString(), html: result.html }));
     job.jd = fid;
+    job.summary = preview(result.html);
     return true;
   };
 

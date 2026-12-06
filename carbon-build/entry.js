@@ -17,5 +17,6 @@ import '@carbon/web-components/es/components/layer/index.js';
 import '@carbon/web-components/es/components/modal/index.js';
 import '@carbon/web-components/es/components/search/index.js';
 import '@carbon/web-components/es/components/inline-loading/index.js';
+import '@carbon/web-components/es/components/radio-button/index.js';
 import { SimpleBarChart } from '@carbon/charts';
 window.CarbonCharts = { SimpleBarChart };
