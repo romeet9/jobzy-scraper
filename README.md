@@ -19,6 +19,8 @@ https://raw.githubusercontent.com/romeet9/jobzy-scraper/main/data/jobs.json
 
 Your Jobzy website can read that URL directly.
 
+
+
 ## What's in jobs.json
 
 ```json

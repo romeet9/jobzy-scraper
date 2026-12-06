@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobzy · Design jobs</title>
+<meta name="description" content="Product designer, interaction designer and design engineer jobs at YC and VC-backed startups, updated every day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<!-- IBM Carbon Design System v11: official web components, theme tokens and Carbon Charts (see carbon-build/) -->
+<link rel="stylesheet" href="assets/carbon.css">
+<script defer src="assets/carbon.js"></script>
+<style>
+/* Layout only. Every control is an official Carbon web component; colours come from Carbon theme tokens
+   (.cds--white in light mode, .cds--g100 in dark mode). */
+body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:not(:defined){visibility:hidden}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+.page{max-width:1584px;margin:0 auto;padding:48px clamp(16px,2vw,32px) 0}
+.meta{margin-left:auto;padding:0 16px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:32px;align-items:end;padding:32px 0}
+.hero h1{font-size:clamp(32px,3.6vw,54px);line-height:1.19;font-weight:300;margin:0 0 16px;max-width:22ch;text-wrap:balance}
+.hero p{font-size:16px;line-height:24px;color:var(--cds-text-secondary);margin:0;max-width:64ch}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--cds-border-subtle-01)}
+.tiles cds-tile{min-height:136px;display:flex;flex-direction:column}
+.lbl{font-size:14px;line-height:18px;letter-spacing:.16px;color:var(--cds-text-secondary)}
+.num{display:block;font-size:42px;line-height:50px;font-weight:300;margin-top:24px;font-variant-numeric:tabular-nums}
+.chg{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper);margin-top:4px}
+.chg.up{color:var(--cds-support-success)}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;padding:48px 0}
+h2{font-size:20px;line-height:28px;font-weight:400;margin:0 0 4px}
+.help{font-size:14px;line-height:20px;letter-spacing:.16px;color:var(--cds-text-secondary);margin:0 0 24px}
+#chart{height:340px}
+.boards{display:flex;flex-wrap:wrap;gap:8px}
+.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px;padding:16px;background:var(--cds-layer-01);border-bottom:1px solid var(--cds-border-subtle-01)}
+.filters cds-content-switcher{flex:1 1 520px;max-width:640px}
+.filters cds-dropdown{width:260px}
+.tablewrap{padding-bottom:64px}
+.co{color:var(--cds-text-secondary);margin:2px 0 8px}
+.muted{color:var(--cds-text-helper)}
+.nw{white-space:nowrap}
+@media(max-width:1056px){.split,.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.filters cds-dropdown{width:100%}}
+@media(max-width:672px){#updated{display:none}}
+</style>
+</head>
+<body class="cds--white">
+
+<cds-header aria-label="Jobzy">
+  <cds-header-name href="./" prefix="Jobzy">Design jobs</cds-header-name>
+  <div class="meta" aria-live="polite"><span id="updated">Loading the latest scan…</span><cds-tag size="sm" type="gray" id="status">Loading</cds-tag></div>
+</cds-header>
+
+<main class="page" id="top">
+  <section class="hero">
+    <div>
+      <h1 id="headline">Design jobs at venture-backed startups</h1>
+      <p>Product designer, interaction designer and design engineer roles from the portfolios of Y Combinator, a16z, Sequoia, Lightspeed, Kleiner Perkins, Bessemer, General Catalyst and Accel. Scanned every morning at 8:17 AM India time.</p>
+    </div>
+    <cds-dropdown id="day" title-text="Scan" value="">
+      <cds-dropdown-item value="">Latest scan</cds-dropdown-item>
+    </cds-dropdown>
+  </section>
+
+  <cds-inline-notification id="notice" kind="warning" hide-close-button hidden title="No scan yet" subtitle="The first daily scan hasn't finished. Check back after 8:17 AM India time."></cds-inline-notification>
+
+  <section class="tiles" aria-label="Totals">
+    <cds-tile><span class="lbl">All design roles</span><span class="num" id="t-all">–</span><span class="chg" id="t-new">&nbsp;</span></cds-tile>
+    <cds-tile><span class="lbl">Product designer</span><span class="num" id="t-pd">–</span><span class="chg">&nbsp;</span></cds-tile>
+    <cds-tile><span class="lbl">Interaction designer</span><span class="num" id="t-id">–</span><span class="chg">&nbsp;</span></cds-tile>
+    <cds-tile><span class="lbl">Design engineer</span><span class="num" id="t-de">–</span><span class="chg">&nbsp;</span></cds-tile>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Open roles by investor</h2>
+      <p class="help">Select a bar to filter the table. A company backed by several of these investors counts under each one.</p>
+      <div id="chart"></div>
+    </div>
+    <div>
+      <h2>Boards scanned</h2>
+      <p class="help" id="sourceHelp">Each board is searched for all three roles on every run.</p>
+      <div class="boards" id="boards"></div>
+    </div>
+  </section>
+
+  <section class="tablewrap" id="jobs" aria-label="Open roles">
+    <div class="filters">
+      <cds-content-switcher id="role" value="" size="md">
+        <cds-content-switcher-item value="" selected>All roles</cds-content-switcher-item>
+        <cds-content-switcher-item value="Product Designer">Product designer</cds-content-switcher-item>
+        <cds-content-switcher-item value="Interaction Designer">Interaction designer</cds-content-switcher-item>
+        <cds-content-switcher-item value="Design Engineer">Design engineer</cds-content-switcher-item>
+      </cds-content-switcher>
+      <cds-toggle id="remote" label-text="Remote only" label-a="On" label-b="Off" size="sm"></cds-toggle>
+      <cds-toggle id="fresh" label-text="New in this scan" label-a="On" label-b="Off" size="sm"></cds-toggle>
+    </div>
+    <div class="filters">
+      <cds-dropdown id="investor" title-text="Investor" value="">
+        <cds-dropdown-item value="">All investors</cds-dropdown-item>
+      </cds-dropdown>
+      <cds-dropdown id="sort" title-text="Sort by" value="new">
+        <cds-dropdown-item value="new">Newest first</cds-dropdown-item>
+        <cds-dropdown-item value="company">Company A–Z</cds-dropdown-item>
+        <cds-dropdown-item value="salary">Salary listed first</cds-dropdown-item>
+      </cds-dropdown>
+    </div>
+
+    <cds-table id="table" size="lg">
+      <cds-table-header-title slot="title">Open roles</cds-table-header-title>
+      <cds-table-header-description slot="description" id="count">Loading…</cds-table-header-description>
+      <cds-table-toolbar slot="toolbar">
+        <cds-table-toolbar-content>
+          <cds-table-toolbar-search id="q" persistent placeholder="Search title, company or location"></cds-table-toolbar-search>
+        </cds-table-toolbar-content>
+      </cds-table-toolbar>
+      <cds-table-head>
+        <cds-table-header-row>
+          <cds-table-header-cell>Role</cds-table-header-cell>
+          <cds-table-header-cell>Backed by</cds-table-header-cell>
+          <cds-table-header-cell>Location</cds-table-header-cell>
+          <cds-table-header-cell>Salary</cds-table-header-cell>
+          <cds-table-header-cell>Posted</cds-table-header-cell>
+          <cds-table-header-cell>Apply</cds-table-header-cell>
+        </cds-table-header-row>
+      </cds-table-head>
+      <cds-table-body id="rows"></cds-table-body>
+    </cds-table>
+    <cds-inline-notification id="empty" kind="info" low-contrast hide-close-button hidden title="No roles match" subtitle="Clear the search or switch off a filter."></cds-inline-notification>
+    <cds-pagination id="pager" page-size="25" start="0" total-items="0" items-per-page-text="Roles per page:">
+      <cds-select-item value="10">10</cds-select-item>
+      <cds-select-item value="25" selected>25</cds-select-item>
+      <cds-select-item value="50">50</cds-select-item>
+      <cds-select-item value="100">100</cds-select-item>
+    </cds-pagination>
+  </section>
+</main>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROLE_TAG = { 'Product Designer': 'blue', 'Interaction Designer': 'purple', 'Design Engineer': 'teal' };
+const SHORT = (n) => String(n).replace(/^Andreessen Horowitz.*/, 'a16z').replace(/ (Venture Partners|Capital)$/, '');
+const stage = (s) => (!s || /unknown|other/i.test(s)) ? '' : String(s).replace(/_/g, ' ').replace(/\b\w/, (c) => c.toUpperCase());
+const state = { data: null, role: '', investor: '', q: '', remote: false, fresh: false, sort: 'new', start: 0, size: 25 };
+let chart = null;
+
+// Light or dark Carbon theme, following the computer's setting.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const applyTheme = () => {
+  document.body.className = dark.matches ? 'cds--g100' : 'cds--white';
+  if (chart) chart.model.setOptions({ ...chart.model.getOptions(), theme: dark.matches ? 'g100' : 'white' });
+};
+dark.addEventListener('change', applyTheme); applyTheme();
+
+// Carbon's table would hide rows on search by itself; the page does its own search and paging instead.
+customElements.whenDefined('cds-table').then(() => { $('table').filterRows = () => false; });
+
+const fmtDate = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const ago = (iso) => {
+  const d = Math.floor((Date.now() - new Date(iso)) / 864e5);
+  if (d < 1) return 'Today'; if (d === 1) return 'Yesterday'; if (d < 30) return d + ' days ago';
+  const m = Math.floor(d / 30); return m < 12 ? m + (m === 1 ? ' month ago' : ' months ago') : 'Over a year ago';
+};
+const isNew = (j) => state.data && j.first_seen && j.first_seen.slice(0, 10) === state.data.updated_at.slice(0, 10);
+
+function skeleton() {
+  $('rows').innerHTML = Array.from({ length: 6 }, () => '<cds-table-row>' + [70, 50, 40, 35, 25, 20].map((w) => `<cds-table-cell><cds-skeleton-text width="${w}%"></cds-skeleton-text></cds-table-cell>`).join('') + '</cds-table-row>').join('');
+}
+
+async function load(day) {
+  skeleton();
+  try {
+    const res = await fetch((day ? `data/history/${day}.json` : 'data/jobs.json') + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    state.data = await res.json();
+    state.start = 0;
+    $('notice').hidden = true;
+    summary();
+    render();
+  } catch {
+    $('rows').innerHTML = '';
+    $('notice').hidden = false;
+    $('count').textContent = 'No data yet';
+    $('updated').textContent = 'Waiting for the first scan';
+    $('status').setAttribute('type', 'warm-gray'); $('status').textContent = 'Pending';
+  }
+}
+
+async function loadDays() {
+  try {
+    const res = await fetch('data/history/index.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const days = await res.json();
+    $('day').innerHTML = '<cds-dropdown-item value="">Latest scan</cds-dropdown-item>' + days.map((d) => {
+      const label = new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      return `<cds-dropdown-item value="${esc(d.date)}">${esc(label)} · ${esc(d.total)} roles, ${esc(d.new_today)} new</cds-dropdown-item>`;
+    }).join('');
+    $('day').value = '';
+  } catch {}
+}
+
+function summary() {
+  const d = state.data, jobs = d.jobs || [], byRole = d.by_role || {};
+  const fresh = jobs.filter(isNew).length;
+  const failed = (d.sources || []).filter((s) => !s.ok);
+  $('updated').textContent = 'Updated ' + fmtDate(d.updated_at);
+  $('status').setAttribute('type', failed.length ? 'red' : 'green');
+  $('status').textContent = failed.length ? `${failed.length} board failed` : 'All boards OK';
+
+  const inv = {};
+  for (const j of jobs) for (const i of new Set(j.investors || [])) inv[i] = (inv[i] || 0) + 1;
+  const ours = new Set((d.sources || []).map((s) => s.investor));
+  const top = Object.entries(inv).filter(([n]) => ours.has(n)).sort((a, b) => b[1] - a[1]);
+  const all = Object.entries(inv).sort((a, b) => b[1] - a[1]);
+
+  $('headline').textContent = `${jobs.length.toLocaleString()} design roles open across ${top.length} investors' portfolios`;
+  $('t-all').textContent = jobs.length.toLocaleString();
+  $('t-pd').textContent = (byRole['Product Designer'] || 0).toLocaleString();
+  $('t-id').textContent = (byRole['Interaction Designer'] || 0).toLocaleString();
+  $('t-de').textContent = (byRole['Design Engineer'] || 0).toLocaleString();
+  $('t-new').textContent = fresh === jobs.length ? 'First scan: every role is new' : fresh ? `+${fresh} new since the last scan` : 'No new roles since the last scan';
+  $('t-new').className = 'chg' + (fresh && fresh !== jobs.length ? ' up' : '');
+
+  $('investor').innerHTML = '<cds-dropdown-item value="">All investors</cds-dropdown-item>' + all.map(([n, c]) => `<cds-dropdown-item value="${esc(n)}">${esc(n)} (${c})</cds-dropdown-item>`).join('');
+  $('investor').value = state.investor;
+
+  $('boards').innerHTML = (d.sources || []).map((s) =>
+    `<cds-tag type="${s.ok ? 'green' : 'red'}" title="${esc(s.board)}">${esc(SHORT(s.investor))} · ${s.ok ? esc(s.found ?? s.new_jobs) : 'failed'}</cds-tag>`).join('');
+  $('sourceHelp').textContent = failed.length ? `${failed.map((s) => s.investor).join(', ')} failed on this run; the other boards are complete.` : 'Every board was scanned successfully on this run.';
+
+  const data = top.map(([group, value]) => ({ group, value })).reverse();
+  if (!window.CarbonCharts) return;
+  if (chart) { chart.model.setData(data); return; }
+  chart = new CarbonCharts.SimpleBarChart($('chart'), { data, options: {
+    theme: dark.matches ? 'g100' : 'white', height: '340px', toolbar: { enabled: false }, legend: { enabled: false },
+    axes: { left: { mapsTo: 'group', scaleType: 'labels' }, bottom: { mapsTo: 'value', title: 'Open design roles' } },
+    color: { scale: Object.fromEntries(top.map(([n]) => [n, '#0f62fe'])) },
+  } });
+  chart.services.events.addEventListener('bar-click', (e) => {
+    const name = e.detail.datum.group;
+    setInvestor(state.investor === name ? '' : name);
+    $('jobs').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+function filtered() {
+  const q = state.q.toLowerCase();
+  let list = (state.data?.jobs || []).filter((j) =>
+    (!state.role || j.role === state.role) &&
+    (!state.investor || (j.investors || []).includes(state.investor)) &&
+    (!state.remote || j.remote === true || (j.locations || []).some((l) => /remote/i.test(l))) &&
+    (!state.fresh || isNew(j)) &&
+    (!q || [j.title, j.company, ...(j.locations || [])].join(' ').toLowerCase().includes(q)));
+  if (state.sort === 'company') list = [...list].sort((a, b) => a.company.localeCompare(b.company));
+  if (state.sort === 'salary') list = [...list].sort((a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0));
+  return list;
+}
+
+function render() {
+  const list = filtered();
+  if (state.start >= list.length) state.start = 0;
+  const slice = list.slice(state.start, state.start + state.size);
+  $('rows').innerHTML = slice.map((j) => {
+    const link = j.apply_url || j.job_page || '';
+    const locs = j.locations || [];
+    const loc = locs.length ? esc(locs[0]) + (locs.length > 1 ? `<div class="muted">+${locs.length - 1} more</div>` : '') : '<span class="muted">Not listed</span>';
+    const posted = j.posted_at ? ago(j.posted_at) : (j.posted || ago(j.first_seen));
+    const work = j.remote === true ? '<cds-tag size="sm" type="cool-gray">Remote</cds-tag>' : j.remote === 'hybrid' ? '<cds-tag size="sm" type="cool-gray">Hybrid</cds-tag>' : '';
+    return `<cds-table-row>
+      <cds-table-cell>${link ? `<cds-link href="${esc(link)}" target="_blank">${esc(j.title)}</cds-link>` : esc(j.title)}
+        <div class="co">${esc(j.company)}${stage(j.company_stage) ? ' · ' + esc(stage(j.company_stage)) : ''}</div>
+        <cds-tag size="sm" type="${ROLE_TAG[j.role] || 'gray'}">${esc(j.role)}</cds-tag>${isNew(j) && state.data.new_today !== state.data.total ? '<cds-tag size="sm" type="green">New</cds-tag>' : ''}${work}</cds-table-cell>
+      <cds-table-cell>${(j.sources || []).map((s) => `<cds-tag size="sm" type="gray">${esc(SHORT(s))}</cds-tag>`).join('')}${j.yc_batch ? `<cds-tag size="sm" type="warm-gray">${esc(j.yc_batch)}</cds-tag>` : ''}</cds-table-cell>
+      <cds-table-cell>${loc}</cds-table-cell>
+      <cds-table-cell class="nw">${j.salary ? esc(j.salary) : '<span class="muted">Not listed</span>'}</cds-table-cell>
+      <cds-table-cell class="nw">${esc(posted)}</cds-table-cell>
+      <cds-table-cell>${link ? `<cds-button size="sm" kind="primary" href="${esc(link)}" target="_blank">Apply</cds-button>` : ''}</cds-table-cell>
+    </cds-table-row>`;
+  }).join('');
+  $('empty').hidden = list.length > 0;
+  $('count').textContent = `${list.length.toLocaleString()} role${list.length === 1 ? '' : 's'}` + (state.role ? ` · ${state.role}` : '') + (state.investor ? ` · ${state.investor}` : '') + ` · scan of ${fmtDate(state.data.updated_at)}`;
+  const p = $('pager');
+  p.totalItems = list.length; p.pageSize = state.size; p.start = state.start;
+}
+
+const update = (patch) => { Object.assign(state, { start: 0 }, patch); render(); };
+const setInvestor = (name) => { $('investor').value = name; update({ investor: name }); };
+
+$('role').addEventListener('cds-content-switcher-selected', (e) => update({ role: e.detail.item.value }));
+$('investor').addEventListener('cds-dropdown-selected', (e) => update({ investor: e.detail.item.value }));
+$('sort').addEventListener('cds-dropdown-selected', (e) => update({ sort: e.detail.item.value }));
+$('day').addEventListener('cds-dropdown-selected', (e) => load(e.detail.item.value));
+$('remote').addEventListener('cds-toggle-changed', (e) => update({ remote: e.target.checked }));
+$('fresh').addEventListener('cds-toggle-changed', (e) => update({ fresh: e.target.checked }));
+let timer;
+$('q').addEventListener('cds-search-input', (e) => { clearTimeout(timer); const v = e.detail.value || ''; timer = setTimeout(() => update({ q: v }), 150); });
+$('pager').addEventListener('cds-pagination-changed-current', (e) => { state.start = e.detail.start; render(); $('jobs').scrollIntoView(); });
+$('pager').addEventListener('cds-page-sizes-select-changed', (e) => update({ size: Number(e.detail.value) }));
+
+loadDays();
+load('');
+});
+</script>
+</body>
+</html>

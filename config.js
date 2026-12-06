@@ -11,7 +11,11 @@ export const ROLES = [
 ];
 
 // Titles containing these words are dropped. This removes hardware "design engineer" jobs (chips, circuits, mechanical).
-export const EXCLUDE = /\b(mechanical|electrical|rf|asic|analog|digital design|circuit|hardware|structural|silicon|chip|pcb|optical|fpga|verification|physical design|layout|thermal|civil|packaging|power|antenna|soc|ic|cpu|gpu|mixed[- ]signal|firmware|manufacturing|propulsion|avionics|battery)\b/i;
+export const EXCLUDE = /\b(mechanical|electrical|electronics?|rf|asic|analog|digital design|circuit|hardware|structural|structures?|silicon|chip|pcba?|optical|optics|photonic|fpga|verification|validation|physical design|layout|thermal|civil|package|packaging|power|antenna|soc|ic|cpu|gpu|tpu|rtl|dft|emc|bms|hvcb|hvac|sram|memory|logic|mixed[- ]signal|firmware|manufacturing|propulsion|avionics|aircraft|aerospace|vehicle|engine|assembly|harness|wire|wiring|battery|construction|transportation|roadway|highway|data cent(er|re)|process|draftsman|drafter|cad|safety|industrial|mechatronics|motor|solar|grid|substation|marine|naval|networking|interior|lighting|piping|plumbing|test|vlsi|gnc|autopilot|guidance|instrumentation|bess|actuator|robotics|logical|mechanism|mmic|microwave|dfm|dfa|configuration|warhead|production|equipment|valve|tunnel|board|tooling design engineer|design engineer, tooling)\b/i;
+
+// Hardware companies: their "Design Engineer" jobs are mechanical, not UI, so that role is skipped for them.
+// Product Designer and Interaction Designer jobs at these companies are still kept.
+export const HARDWARE_COMPANIES = /^(anduril|relativity space|rekise marine|zetwerk|re:build manufacturing|hypersonica|castelion|cesiumastro|the boring company|k2 space|proxima fusion|helsing|the exploration company|zipline|dominion dynamics|drivenets|unconventional ai|fractile)/i;
 
 // The job boards to scan.
 //   type "consider": boards that say "Powered by Consider"
@@ -20,13 +24,25 @@ export const EXCLUDE = /\b(mechanical|electrical|rf|asic|analog|digital design|c
 //   type "yc":       Y Combinator's public design job pages
 export const BOARDS = [
   { investor: 'Y Combinator', type: 'yc' },
-  { investor: 'Andreessen Horowitz (a16z)', type: 'a16z', url: 'https://jobs.a16z.com/jobs' },
-  { investor: 'Sequoia Capital', type: 'consider', url: 'https://jobs.sequoiacap.com/jobs' },
-  { investor: 'Lightspeed Venture Partners', type: 'consider', url: 'https://jobs.lsvp.com/jobs' },
+  { investor: 'a16z', type: 'a16z', url: 'https://jobs.a16z.com/jobs' },
+  { investor: 'Sequoia', type: 'consider', url: 'https://jobs.sequoiacap.com/jobs' },
+  { investor: 'Lightspeed', type: 'consider', url: 'https://jobs.lsvp.com/jobs' },
   { investor: 'Kleiner Perkins', type: 'consider', url: 'https://jobs.kleinerperkins.com/jobs' },
-  { investor: 'Bessemer Venture Partners', type: 'consider', url: 'https://jobs.bvp.com/jobs' },
+  { investor: 'Bessemer', type: 'consider', url: 'https://jobs.bvp.com/jobs' },
   { investor: 'General Catalyst', type: 'getro', url: 'https://jobs.generalcatalyst.com/jobs' },
   { investor: 'Accel', type: 'getro', url: 'https://jobs.accel.com/jobs' },
+];
+
+// Different boards spell the same investor differently; these map them to one name.
+export const INVESTOR_ALIASES = [
+  [/^y ?combinator|^yc$/i, 'Y Combinator'],
+  [/andreessen|^a16z/i, 'a16z'],
+  [/^sequoia/i, 'Sequoia'],
+  [/^lightspeed/i, 'Lightspeed'],
+  [/^kleiner/i, 'Kleiner Perkins'],
+  [/^bessemer/i, 'Bessemer'],
+  [/^general catalyst/i, 'General Catalyst'],
+  [/^accel( partners)?$/i, 'Accel'],
 ];
 
 // YC public pages to read (each shows ~20 recent design jobs).

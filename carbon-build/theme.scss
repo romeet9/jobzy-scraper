@@ -1,0 +1,4 @@
+// Carbon v11: reset, IBM Plex fonts, and theme zones (.cds--white light, .cds--g100 dark) with all component tokens.
+@use '@carbon/styles/scss/config' with ($css--font-face: false, $css--reset: true);
+@use '@carbon/styles/scss/reset';
+@use '@carbon/styles/scss/zone';

@@ -3,17 +3,30 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import {
-  SEARCH_TERMS, ROLES, EXCLUDE, BOARDS, YC_PAGES, MAX_LOAD_MORE, STOP_AFTER_EMPTY_PAGES,
+  SEARCH_TERMS, ROLES, EXCLUDE, HARDWARE_COMPANIES, INVESTOR_ALIASES, BOARDS, YC_PAGES, MAX_LOAD_MORE, STOP_AFTER_EMPTY_PAGES,
 } from './config.js';
 
 const OUT_FILE = 'data/jobs.json';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clean = (s) => (s == null ? '' : String(s).replace(/\s+/g, ' ').trim());
 
-function roleFor(title) {
+function roleFor(title, company = '') {
   if (!title || EXCLUDE.test(title)) return null;
   const hit = ROLES.find((r) => r.match.test(title));
-  return hit ? hit.role : null;
+  if (!hit) return null;
+  if (hit.role === 'Design Engineer' && HARDWARE_COMPANIES.test(company)) return null;
+  return hit.role;
+}
+
+function investorName(name) {
+  const n = clean(name);
+  const hit = INVESTOR_ALIASES.find(([re]) => re.test(n));
+  return hit ? hit[1] : n;
+}
+
+function prettyStage(s) {
+  if (!s || /unknown|other/i.test(s)) return null;
+  return String(s).replace(/_/g, ' ').replace(/\b\w/, (c) => c.toUpperCase());
 }
 
 function stripTracking(url) {
@@ -236,15 +249,17 @@ async function main() {
   for (const board of BOARDS) {
     const page = await context.newPage();
     let found = 0;
+    const hits = new Set();
     const add = (raw) => {
       const title = clean(raw.title);
       const company = clean(raw.company);
-      const role = roleFor(title);
+      const role = roleFor(title, company);
       if (!role || !company) return false;
       const id = `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '-');
+      hits.add(id);
       const existing = jobs.get(id);
       const locations = (raw.locations || []).map(clean).filter(Boolean);
-      const investors = [...new Set([board.investor, ...(raw.investors || [])])];
+      const investors = [...new Set([board.investor, ...(raw.investors || [])].map(investorName))];
       if (existing) {
         existing.locations = [...new Set([...existing.locations, ...locations])];
         existing.investors = [...new Set([...existing.investors, ...investors])];
@@ -261,6 +276,7 @@ async function main() {
         locations,
         investors,
         sources: [board.investor],
+        company_stage: prettyStage(raw.company_stage),
         apply_url: stripTracking(raw.apply_url),
         first_seen: previous[id]?.first_seen || today,
         last_seen: today,
@@ -274,13 +290,13 @@ async function main() {
       const terms = board.type === 'yc' ? [null] : SEARCH_TERMS;
       for (const term of terms) {
         await SCRAPERS[board.type](page, board, term, add);
-        console.log(`  ${term || 'design pages'}: ${found} matching jobs so far`);
+        console.log(`  ${term || 'design pages'}: ${hits.size} matching jobs so far (${found} not seen on earlier boards)`);
       }
     } catch (e) {
       error = e.message;
       console.warn(`  failed: ${e.message}`);
     }
-    sources.push({ investor: board.investor, board: board.url || 'ycombinator.com/jobs', new_jobs: found, ok: !error, error });
+    sources.push({ investor: board.investor, board: board.url || 'ycombinator.com/jobs', found: hits.size, unique: found, ok: !error, error });
     await page.close();
   }
   await browser.close();
@@ -303,8 +319,17 @@ async function main() {
     jobs: list,
   };
 
-  await fs.mkdir('data', { recursive: true });
+  await fs.mkdir('data/history', { recursive: true });
   await fs.writeFile(OUT_FILE, JSON.stringify(output, null, 2));
+
+  // Keep one copy per day so the dashboard can show earlier days.
+  const day = today.slice(0, 10);
+  await fs.writeFile(`data/history/${day}.json`, JSON.stringify(output));
+  let days = [];
+  try { days = JSON.parse(await fs.readFile('data/history/index.json', 'utf8')); } catch { days = []; }
+  const entry = { date: day, total: output.total, new_today: output.new_today };
+  days = [entry, ...days.filter((d) => d.date !== day)].sort((a, b) => b.date.localeCompare(a.date));
+  await fs.writeFile('data/history/index.json', JSON.stringify(days, null, 2));
   console.log(`\nDone: ${list.length} design jobs (${output.new_today} new) written to ${OUT_FILE}`);
   if (sources.every((s) => !s.ok)) process.exit(1);
 }
