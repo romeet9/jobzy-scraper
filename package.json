@@ -1,0 +1,13 @@
+{
+  "name": "jobzy-scraper",
+  "version": "1.0.0",
+  "description": "Scans VC portfolio job boards every day for product designer, interaction designer and design engineer roles.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "scrape": "node scrape.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
