@@ -171,7 +171,7 @@ async function scrapeA16z(page, board, term, add) {
         title: titleLink?.textContent,
         href: titleLink?.getAttribute('href'),
         company: a.querySelector('a[href^="/company/"]')?.textContent,
-        location: rows[1]?.querySelector('span span')?.textContent,
+        meta: rows[1] ? [...rows[1].querySelectorAll(':scope > span')].map((x) => x.textContent.replace(/^\s*·\s*/, '').trim()) : [],
         posted: a.querySelector('time')?.getAttribute('datetime'),
         tags: rows[2] ? [...rows[2].querySelectorAll(':scope > span')].map((s) => s.textContent.replace('·', '').trim()) : [],
         apply: apply?.href,
@@ -180,11 +180,17 @@ async function scrapeA16z(page, board, term, add) {
     for (const c of cards) {
       if (!c.href || seen.has(c.href)) continue;
       seen.add(c.href);
+      // The first meta row holds salary (optional), location and "Posted …" in that order.
+      const isMoney = (t) => /(USD|EUR|GBP|CAD|INR|[$€£₹])\s*\d|\bsalary\b/i.test(t);
+      const pay = c.meta.find(isMoney);
+      c.location = c.meta.find((t) => t && !isMoney(t) && !/^posted\b/i.test(t)) || null;
+      c.salary = pay ? pay.replace(/\s*•.*$/, '').replace(/\s*\(.*?\)\s*/g, '').replace(/(\d{2,3}),000/g, '$1K').trim() : null;
       const ok = add({
         title: c.title,
         company: c.company,
         locations: c.location ? [c.location] : [],
         remote: c.location ? /remote/i.test(c.location) : null,
+        salary: c.salary,
         posted_at: toIso(c.posted),
         apply_url: c.apply,
         job_page: new URL(c.href, 'https://jobs.a16z.com').toString(),

@@ -11,6 +11,7 @@
 <!-- IBM Carbon Design System v11: official web components and theme tokens (see carbon-build/) -->
 <link rel="stylesheet" href="assets/carbon.css">
 <script defer src="assets/carbon.js"></script>
+<script defer src="assets/places.js"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -60,6 +61,11 @@ body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);fon
       <cds-search id="q" size="lg" label-text="Search roles" placeholder="Title, company or location"></cds-search>
     </div>
     <div class="group">
+      <cds-multi-select id="loc" filterable title-text="Location" label="Choose cities or countries" selection-feedback="top-after-reopen" clear-selection-label="Clear selected locations"></cds-multi-select>
+      <cds-toggle id="remote" label-text="Remote roles only" label-a="On" label-b="Off" size="sm" style="margin-top:16px"></cds-toggle>
+      <p class="hint">Pick cities or whole countries; type to search the list. Remembered on this device.</p>
+    </div>
+    <div class="group">
       <cds-dropdown id="exp" title-text="My experience" value="">
         <cds-dropdown-item value="">Show every role</cds-dropdown-item>
         <cds-dropdown-item value="0">Under 1 year / new grad</cds-dropdown-item>
@@ -89,7 +95,6 @@ body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);fon
     </div>
     <div class="group">
       <span class="legend">Show</span>
-      <cds-toggle id="remote" label-text="Remote only" label-a="On" label-b="Off" size="sm"></cds-toggle>
       <cds-toggle id="fresh" label-text="New in this scan" label-a="On" label-b="Off" size="sm"></cds-toggle>
     </div>
     <div class="group">
@@ -217,7 +222,8 @@ const salary = (s) => {
   if (m && SYM[m[1]]) t = m[2].split('–').map((x) => SYM[m[1]] + x.replace(/^[^\d]+/, '')).join('–');
   return t.replace(/\s*\/\s*year(ly)?$/i, '').replace(/\s*\/\s*hour(ly)?$/i, ' / hr').replace(/\s*\/\s*month(ly)?$/i, ' / mo').replace(/\s+[A-Z]{3}$/, '');
 };
-const places = (j) => (j.locations || []).flatMap((l) => String(l).split(/\s+\/\s+|;\s*/)).map((s) => s.trim()).filter(Boolean);
+const places = (j) => (j.locations || []).flatMap((l) => String(l).split(/\s+\/\s+|;\s*|\s+•\s+/)).map((s) => s.trim()).filter((s) => s && !/(USD|EUR|GBP|[$€£])\s*\d|salary|offers (equity|bonus)/i.test(s));
+const placeTags = (j) => j._p || (j._p = window.JobzyPlaces.tag(places(j)));
 const backers = (j) => {
   const set = new Set([...(j.sources || []), ...(j.investors || [])].map(SHORT));
   return OURS.filter((o) => set.has(o));
@@ -231,6 +237,7 @@ const expLabel = (e) => {
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const state = { data: null, role: '', investors: new Set(), q: '', remote: false, fresh: false, sort: 'new', start: 0, size: 20, list: [],
+  locs: new Set((store.get('jobzy.locs') || '').split(',').filter(Boolean)),
   myExp: store.get('jobzy.myExp') ?? '', expUnknown: store.get('jobzy.expUnknown') !== 'false' };
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -291,6 +298,18 @@ function summary() {
   $('status').title = failed.length ? 'Failed: ' + failed.map((s) => SHORT(s.investor)).join(', ') : 'Every job board was scanned successfully';
 
   [...$('role').querySelectorAll('cds-radio-button')].forEach((r) => { r.labelText = `${ROLE_LABEL[r.value]} (${r.value ? (byRole[r.value] || 0) : jobs.length})`; });
+  // Location options: whole countries first, then cities, each with its number of roles.
+  const P = window.JobzyPlaces, cityN = {}, countryN = {};
+  for (const j of jobs) { const t = placeTags(j); t.cities.forEach((c) => { cityN[c] = (cityN[c] || 0) + 1; }); t.countries.forEach((c) => { countryN[c] = (countryN[c] || 0) + 1; }); }
+  const opts = [
+    ...Object.entries(countryN).sort((a, b) => b[1] - a[1]).map(([id, n]) => [`n-${id}`, `${P.countryLabel[id]} · any city (${n})`]),
+    ...Object.entries(cityN).sort((a, b) => b[1] - a[1]).map(([id, n]) => [`c-${id}`, `${P.cityById[id].label} (${n})`]),
+  ];
+  const known = new Set(opts.map(([v]) => v));
+  state.locs = new Set([...state.locs].filter((v) => known.has(v)));
+  $('loc').innerHTML = opts.map(([v, label]) => `<cds-multi-select-item value="${esc(v)}" ${state.locs.has(v) ? 'selected' : ''}>${esc(label)}</cds-multi-select-item>`).join('');
+  $('loc').value = [...state.locs].join(',');
+
   const inv = Object.fromEntries(OURS.map((o) => [o, 0]));
   for (const j of jobs) for (const b of backers(j)) inv[b]++;
   const top = Object.entries(inv).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
@@ -310,6 +329,7 @@ function filtered() {
     (!state.role || j.role === state.role) &&
     (!state.investors.size || backers(j).some((b) => state.investors.has(b))) &&
     (!state.remote || j.remote === true || places(j).some((l) => /remote/i.test(l))) &&
+    (!state.locs.size || [...state.locs].some((v) => { const t = placeTags(j); return v.startsWith('c-') ? t.cities.has(v.slice(2)) : t.countries.has(v.slice(2)); })) &&
     (!state.fresh || isNew(j)) &&
     fitsExp(j) &&
     (!q || [j.title, j.company, ...places(j)].join(' ').toLowerCase().includes(q)));
@@ -328,7 +348,13 @@ function bits(j) {
       (isNew(j) ? '<cds-tag size="sm" type="green">New</cds-tag>' : '') +
       (j.remote === true ? '<cds-tag size="sm" type="cool-gray">Remote</cds-tag>' : j.remote === 'hybrid' ? '<cds-tag size="sm" type="cool-gray">Hybrid</cds-tag>' : '') +
       backers(j).map((b) => `<cds-tag size="sm" type="gray">${esc(b === 'Y Combinator' && j.yc_batch ? 'YC ' + j.yc_batch : b)}</cds-tag>`).join(''),
-    loc: p.length ? esc(p[0]) + (p.length > 1 ? ` <span class="muted" title="${esc(p.join(' · '))}">+${p.length - 1} more</span>` : '') : '<span class="muted">Not listed</span>',
+    loc: (() => {
+      const cities = [...placeTags(j).cities].map((id) => window.JobzyPlaces.cityById[id].label);
+      const shown = cities.length ? cities : p;
+      if (!shown.length) return j.remote === true ? 'Remote' : '<span class="muted">Not listed</span>';
+      const extra = shown.length - 1 + (j.remote === true && cities.length ? 0 : 0);
+      return esc(shown[0]) + (extra > 0 ? ` <span class="muted" title="${esc(shown.join(' · '))}">+${extra} more</span>` : '');
+    })(),
     sal: j.salary ? esc(salary(j.salary)) : '<span class="muted">Not listed</span>',
     when: esc(posted(j)),
     exp: expLabel(j.exp),
@@ -364,8 +390,9 @@ function render() {
   $('empty').hidden = list.length > 0;
 
   const total = state.data.jobs.length;
-  const active = (state.role ? 1 : 0) + state.investors.size + (state.remote ? 1 : 0) + (state.fresh ? 1 : 0) + (state.q ? 1 : 0) + (state.myExp !== '' ? 1 : 0);
-  $('listTitle').textContent = `${list.length.toLocaleString()} ${state.role ? ROLE_LABEL[state.role].toLowerCase() : 'design'} role${list.length === 1 ? '' : 's'}` + (state.myExp !== '' ? ` within ${Number(state.myExp) >= 10 ? '10+' : state.myExp} year${state.myExp === '1' ? '' : 's'} of experience` : '');
+  const active = state.locs.size + (state.role ? 1 : 0) + state.investors.size + (state.remote ? 1 : 0) + (state.fresh ? 1 : 0) + (state.q ? 1 : 0) + (state.myExp !== '' ? 1 : 0);
+  const locNames = [...state.locs].map((v) => v.startsWith('c-') ? window.JobzyPlaces.cityById[v.slice(2)].label : window.JobzyPlaces.countryLabel[v.slice(2)]);
+  $('listTitle').textContent = `${list.length.toLocaleString()} ${state.role ? ROLE_LABEL[state.role].toLowerCase() : 'design'} role${list.length === 1 ? '' : 's'}` + (locNames.length ? ` in ${locNames.length > 2 ? locNames.slice(0, 2).join(', ') + ` +${locNames.length - 2}` : locNames.join(' & ')}` : '') + (state.myExp !== '' ? ` within ${Number(state.myExp) >= 10 ? '10+' : state.myExp} year${state.myExp === '1' ? '' : 's'} of experience` : '');
   $('count').textContent = (list.length < total ? `Filtered from ${total.toLocaleString()} open roles` : 'Open roles') + ` at companies backed by Y Combinator, a16z, Sequoia, Lightspeed, Kleiner Perkins, Bessemer, General Catalyst and Accel · scan of ${fmtDate(state.data.updated_at)}`;
   $('filtersBtn').textContent = active ? `Show filters (${active} active)` : 'Show filters';
   $('clear').hidden = !active;
@@ -428,9 +455,19 @@ document.addEventListener('click', (e) => {
 const toTop = () => { $('list').scrollTop = 0; if (matchMedia('(max-width:1056px)').matches) window.scrollTo(0, 0); };
 const update = (patch) => { Object.assign(state, { start: 0 }, patch); render(); toTop(); };
 
+// Keep the location list in our order (countries, then cities by size), with picked ones on top.
+customElements.whenDefined('cds-multi-select').then(() => {
+  $('loc').sortItems = (items, { values }) => [...items].sort((a, b) => Number(values.includes(b.getAttribute('value'))) - Number(values.includes(a.getAttribute('value'))));
+});
+
 // Restore remembered experience settings
 $('exp').value = state.myExp; $('expUnknown').checked = state.expUnknown;
 
+$('loc').addEventListener('cds-multi-select-selected', (e) => {
+  const v = e.target.value || '';
+  store.set('jobzy.locs', v);
+  update({ locs: new Set(v.split(',').filter(Boolean)) });
+});
 $('exp').addEventListener('cds-dropdown-selected', (e) => { const v = e.detail.item.value; store.set('jobzy.myExp', v); update({ myExp: v }); });
 $('expUnknown').addEventListener('cds-checkbox-changed', (e) => { const v = e.target.checked; store.set('jobzy.expUnknown', String(v)); update({ expUnknown: v }); });
 $('role').addEventListener('cds-radio-button-group-changed', (e) => update({ role: e.detail?.value ?? e.target.value ?? '' }));
@@ -457,6 +494,7 @@ $('clear').addEventListener('click', () => {
   $('role').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === ''; });
   $('remote').checked = false; $('fresh').checked = false;
   $('exp').value = ''; store.set('jobzy.myExp', '');
+  $('loc').value = ''; store.set('jobzy.locs', ''); state.locs = new Set();
   state.investors = new Set(); syncChecks();
   update({ q: '', role: '', remote: false, fresh: false, myExp: '' });
 });
