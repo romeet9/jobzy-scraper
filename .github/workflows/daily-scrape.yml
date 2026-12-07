@@ -2,8 +2,10 @@ name: Daily design jobs scan
 
 on:
   schedule:
-    # Every day at 02:47 UTC (8:17 AM India time)
+    # Every day at 02:47 UTC (8:17 AM India time), with a backup run at 05:47 UTC (11:17 AM India time)
+    # in case GitHub delays or skips the first one. Running twice is harmless.
     - cron: '47 2 * * *'
+    - cron: '47 5 * * *'
   workflow_dispatch: # adds a "Run workflow" button on GitHub so you can run it any time
 
 permissions:

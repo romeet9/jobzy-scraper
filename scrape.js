@@ -325,7 +325,11 @@ async function main() {
   const output = {
     updated_at: today,
     total: list.length,
-    new_today: list.filter((j) => j.first_seen === today).length,
+    // "New" = first seen in the last 24 hours, but not part of the very first scan.
+    new_today: (() => {
+      const firstEver = list.reduce((m, j) => (j.first_seen < m ? j.first_seen : m), today);
+      return list.filter((j) => j.first_seen !== firstEver && Date.parse(today) - Date.parse(j.first_seen) < 864e5).length;
+    })(),
     by_role: countBy('role'),
     by_source: countBy('sources'),
     sources,

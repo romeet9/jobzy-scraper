@@ -95,7 +95,7 @@ body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);fon
     </div>
     <div class="group">
       <span class="legend">Show</span>
-      <cds-toggle id="fresh" label-text="New in this scan" label-a="On" label-b="Off" size="sm"></cds-toggle>
+      <cds-toggle id="fresh" label-text="New in the last 24 hours" label-a="On" label-b="Off" size="sm"></cds-toggle>
     </div>
     <div class="group">
       <cds-dropdown id="sort" title-text="Sort by" value="new">
@@ -251,7 +251,13 @@ const ago = (iso) => {
   const m = Math.floor(d / 30); return m < 12 ? m + (m === 1 ? ' month ago' : ' months ago') : 'Over a year ago';
 };
 const posted = (j) => j.posted_at ? ago(j.posted_at) : (j.posted ? j.posted.replace(/^about /, '').replace(/^\w/, (c) => c.toUpperCase()) : ago(j.first_seen));
-const isNew = (j) => { const d = state.data; return !!(d && j.first_seen && j.first_seen === d.updated_at && d.new_today < d.total); };
+// "New" = first seen in the 24 hours before this scan, excluding the very first scan.
+let firstEver = null;
+const isNew = (j) => {
+  const d = state.data; if (!d || !j.first_seen) return false;
+  if (firstEver === null) firstEver = (d.jobs || []).reduce((m, x) => (x.first_seen && x.first_seen < m ? x.first_seen : m), d.updated_at);
+  return j.first_seen !== firstEver && Date.parse(d.updated_at) - Date.parse(j.first_seen) < 864e5;
+};
 
 function skeleton() {
   $('posts').innerHTML = Array.from({ length: 4 }, () => '<div class="skel"><cds-skeleton-text heading width="50%"></cds-skeleton-text><cds-skeleton-text width="30%"></cds-skeleton-text><cds-skeleton-text paragraph line-count="3"></cds-skeleton-text></div>').join('');
@@ -263,6 +269,7 @@ async function load(day) {
     const res = await fetch((day ? `data/history/${day}.json` : 'data/jobs.json') + '?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     state.data = await res.json();
+    firstEver = null;
     state.start = 0;
     $('notice').hidden = true;
     summary();
