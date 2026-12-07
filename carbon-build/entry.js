@@ -19,3 +19,4 @@ import '@carbon/web-components/es/components/search/index.js';
 import '@carbon/web-components/es/components/inline-loading/index.js';
 import '@carbon/web-components/es/components/radio-button/index.js';
 import '@carbon/web-components/es/components/multi-select/index.js';
+import '@carbon/web-components/es/components/accordion/index.js';
