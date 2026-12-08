@@ -119,7 +119,9 @@ async function scrapeConsider(page, board, term, add) {
 }
 
 // ---------- Getro boards (General Catalyst, Accel) ----------
-function getroJob(j, board) {
+function getroJob(raw, board) {
+  // Getro's first page uses camelCase field names, its "load more" API uses snake_case: read both.
+  const j = new Proxy(raw, { get: (t, k) => (typeof k === 'string' && t[k] === undefined ? t[k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase())] : t[k]) });
   const o = j.organization || {};
   return {
     title: j.title,
@@ -129,7 +131,7 @@ function getroJob(j, board) {
     salary: j.compensationPublic
       ? money(j.compensationAmountMinCents / 100, j.compensationAmountMaxCents / 100, j.compensationCurrency, j.compensationPeriod)
       : null,
-    posted_at: toIso(j.createdAt),
+    posted_at: toIso(j.createdAt ?? j.postedAt ?? j.publishedAt),
     apply_url: j.url,
     job_page: o.slug && j.slug ? `${board.url.replace(/\/jobs$/, '')}/companies/${o.slug}/jobs/${j.slug}` : null,
     company_stage: o.stage,

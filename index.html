@@ -67,7 +67,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .sec-title cds-tag{margin:0}
   .stack{display:flex;flex-direction:column;align-items:flex-start;gap:0}
   .stack cds-checkbox{margin-top:4px}
-  .field + .field{margin-top:16px}
+  .field + .field,.hint + .field{margin-top:16px}
   .hint{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
   .sheet-close{display:none}
   .scrim{display:none}
@@ -125,6 +125,9 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
             <cds-checkbox id="expUnknown" checked label-text="Include roles that don't say"></cds-checkbox>
           </div>
           <p class="hint">Hides roles asking for more years than you have.</p>
+          <div class="field">
+            <cds-toggle id="hideGrad" checked label-text="Hide intern & new grad roles" label-a="Hidden" label-b="Shown" size="sm"></cds-toggle>
+          </div>
         </cds-accordion-item>
 
         <cds-accordion-item data-sec="inv">
@@ -132,12 +135,8 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
           <div class="stack" id="investors"></div>
         </cds-accordion-item>
 
-        <cds-accordion-item data-sec="fresh">
-          <span slot="title" class="sec-title">Freshness<cds-tag size="sm" type="high-contrast" id="b-fresh" hidden></cds-tag></span>
-          <cds-toggle id="fresh" label-text="Only roles new in the last 24 hours" label-a="On" label-b="Off" size="sm"></cds-toggle>
-        </cds-accordion-item>
       </cds-accordion>
-      <p class="hint" style="padding:16px 16px 0">Location, experience and open sections are remembered on this device.</p>
+      <p class="hint" style="padding:16px 16px 0">Location, experience, posted date and open sections are remembered on this device.</p>
     </div>
     <div class="side-foot">
       <cds-button kind="primary" size="lg" id="showResults">Show roles</cds-button>
@@ -194,8 +193,13 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
             <cds-dropdown-item value="company">Company A–Z</cds-dropdown-item>
             <cds-dropdown-item value="salary">Salary listed</cds-dropdown-item>
           </cds-dropdown>
-          <cds-dropdown id="day" type="inline" title-text="Scan" value="">
-            <cds-dropdown-item value="">Latest</cds-dropdown-item>
+          <cds-dropdown id="posted" type="inline" title-text="Posted" value="">
+            <cds-dropdown-item value="">Any time</cds-dropdown-item>
+            <cds-dropdown-item value="1">Last 24 hours</cds-dropdown-item>
+            <cds-dropdown-item value="3">Last 3 days</cds-dropdown-item>
+            <cds-dropdown-item value="7">Last 7 days</cds-dropdown-item>
+            <cds-dropdown-item value="14">Last 14 days</cds-dropdown-item>
+            <cds-dropdown-item value="30">Last 30 days</cds-dropdown-item>
           </cds-dropdown>
         </div>
       </div>
@@ -317,14 +321,18 @@ const backers = (j) => {
 };
 const expLabel = (e) => {
   if (!e) return '<span class="muted">Not stated</span>';
-  const base = e.min === 0 && e.max == null ? (e.estimated ? 'Entry level' : 'New grads OK') : e.max ? `${e.min}–${e.max} yrs` : `${e.min}+ yrs`;
+  const base = e.min === 0 && e.max == null ? (e.estimated ? 'Entry level' : 'Any level') : e.max ? `${e.min}–${e.max} yrs` : `${e.min}+ yrs`;
   return e.estimated ? `~${esc(base)} <span class="est">(est. from title)</span>` : esc(base);
 };
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-const state = { data: null, role: '', investors: new Set(), q: '', remote: false, fresh: false, sort: 'new', start: 0, size: 20, list: [],
+const state = { data: null, role: '', investors: new Set(), q: '', remote: false, sort: 'new', start: 0, size: 20, list: [],
   locs: new Set((store.get('jobzy.locs') || '').split(',').filter(Boolean)),
-  myExp: store.get('jobzy.myExp') ?? '', expUnknown: store.get('jobzy.expUnknown') !== 'false' };
+  myExp: store.get('jobzy.myExp') ?? '', expUnknown: store.get('jobzy.expUnknown') !== 'false',
+  hideGrad: store.get('jobzy.hideGrad') !== 'false', posted: store.get('jobzy.posted') ?? '' };
+// Posts aimed at students: internships, new grad programmes, early-career cohorts.
+const GRAD = /\b(intern|interns|internship|new grad|new graduate|graduate program(me)?|university|campus|early[- ]career|apprentice(ship)?|fellowship|co-?op)\b/i;
+const isGradPost = (j) => GRAD.test(j.title);
 const mobile = matchMedia('(max-width:1056px)');
 
 // ---------- Light / dark theme ----------
@@ -347,6 +355,17 @@ const ago = (iso) => {
   const d = Math.floor((Date.now() - new Date(iso)) / 864e5);
   if (d < 1) return 'Today'; if (d === 1) return 'Yesterday'; if (d < 30) return d + ' days ago';
   const m = Math.floor(d / 30); return m < 12 ? m + (m === 1 ? ' month ago' : ' months ago') : 'Over a year ago';
+};
+const UNIT = { hour: 36e5, day: 864e5, week: 6048e5, month: 2592e6, year: 31536e6 };
+const postedDate = (j) => {
+  if (j._pd !== undefined) return j._pd;
+  let t = null;
+  if (j.posted_at) t = Date.parse(j.posted_at);
+  else if (j.posted) {
+    const m = String(j.posted).match(/(\d+|an?|one)\s+(hour|day|week|month|year)s?/i);
+    if (m) t = Date.parse(state.data.updated_at) - (/^\d+$/.test(m[1]) ? Number(m[1]) : 1) * UNIT[m[2].toLowerCase()];
+  }
+  return (j._pd = Number.isFinite(t) ? t : null);
 };
 const posted = (j) => j.posted_at ? ago(j.posted_at) : (j.posted ? j.posted.replace(/^about /, '').replace(/^\w/, (c) => c.toUpperCase()) : ago(j.first_seen));
 let firstEver = null;
@@ -380,19 +399,6 @@ async function load(day) {
   }
 }
 
-async function loadDays() {
-  try {
-    const res = await fetch('data/history/index.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const days = await res.json();
-    $('day').innerHTML = '<cds-dropdown-item value="">Latest</cds-dropdown-item>' + days.map((d) => {
-      const label = new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      return `<cds-dropdown-item value="${esc(d.date)}">${esc(label)} (${esc(d.total)})</cds-dropdown-item>`;
-    }).join('');
-    $('day').value = '';
-  } catch {}
-}
-
 function summary() {
   const d = state.data, jobs = d.jobs || [], byRole = d.by_role || {};
   const failed = (d.sources || []).filter((s) => !s.ok);
@@ -401,7 +407,6 @@ function summary() {
   $('status').textContent = failed.length ? `${failed.length} board failed` : 'All boards OK';
   $('status').title = failed.length ? 'Failed: ' + failed.map((s) => SHORT(s.investor)).join(', ') : 'Every job board was scanned successfully';
 
-  [...$('role').querySelectorAll('cds-radio-button')].forEach((r) => { r.labelText = `${ROLE_LABEL[r.value]} (${r.value ? (byRole[r.value] || 0) : jobs.length})`; });
 
   const P = window.JobzyPlaces, cityN = {}, countryN = {};
   for (const j of jobs) { const t = placeTags(j); t.cities.forEach((c) => { cityN[c] = (cityN[c] || 0) + 1; }); t.countries.forEach((c) => { countryN[c] = (countryN[c] || 0) + 1; }); }
@@ -434,9 +439,11 @@ function filtered() {
     (!state.investors.size || backers(j).some((b) => state.investors.has(b))) &&
     (!state.remote || j.remote === true || places(j).some((l) => /remote/i.test(l))) &&
     (!state.locs.size || [...state.locs].some((v) => { const t = placeTags(j); return v.startsWith('c-') ? t.cities.has(v.slice(2)) : t.countries.has(v.slice(2)); })) &&
-    (!state.fresh || isNew(j)) &&
+    (!state.posted || (postedDate(j) !== null && Date.now() - postedDate(j) <= Number(state.posted) * 864e5)) &&
     fitsExp(j) &&
+    !(state.hideGrad && isGradPost(j)) &&
     (!q || [j.title, j.company, ...places(j)].join(' ').toLowerCase().includes(q)));
+  if (state.sort === 'new') list = [...list].sort((a, b) => (postedDate(b) ?? 0) - (postedDate(a) ?? 0));
   if (state.sort === 'company') list = [...list].sort((a, b) => a.company.localeCompare(b.company));
   if (state.sort === 'salary') list = [...list].sort((a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0));
   if (state.sort === 'exp') list = [...list].sort((a, b) => (a.exp ? a.exp.min : 99) - (b.exp ? b.exp.min : 99));
@@ -471,7 +478,7 @@ function activeFilters() {
   if (state.myExp !== '') f.push(['exp', `Up to ${EXP_LABEL[state.myExp] || state.myExp + ' years'} experience`]);
   if (state.role) f.push(['role', ROLE_LABEL[state.role]]);
   for (const i of state.investors) f.push(['inv:' + i, i]);
-  if (state.fresh) f.push(['fresh', 'New in 24 hours']);
+  if (state.posted) f.push(['posted', state.posted === '1' ? 'Posted in last 24 hours' : `Posted in last ${state.posted} days`]);
   return f;
 }
 
@@ -516,7 +523,11 @@ function render() {
   badge('b-loc', state.locs.size + (state.remote ? 1 : 0));
   badge('b-exp', state.myExp !== '' ? 1 : 0);
   badge('b-inv', state.investors.size);
-  badge('b-fresh', state.fresh ? 1 : 0);
+  const gradN = (state.data.jobs || []).filter(isGradPost).length;
+  // Role counts reflect what can be shown (intern/new grad posts left out while hidden).
+  const pool = (state.data.jobs || []).filter((j) => !(state.hideGrad && isGradPost(j)));
+  [...$('role').querySelectorAll('cds-radio-button')].forEach((r) => { r.labelText = `${ROLE_LABEL[r.value]} (${r.value ? pool.filter((j) => j.role === r.value).length : pool.length})`; });
+  $('hideGrad').labelText = state.hideGrad ? `Hide intern & new grad roles (${gradN} hidden)` : `Hide intern & new grad roles (${gradN})`;
   $('bbCount').textContent = `${n} role${list.length === 1 ? '' : 's'}`;
   $('openSheet').firstChild.textContent = f.length ? `Filters (${f.length})` : 'Filters';
   $('showResults').textContent = `Show ${n} role${list.length === 1 ? '' : 's'}`;
@@ -583,7 +594,7 @@ const update = (patch) => { Object.assign(state, { start: 0 }, patch); render();
 customElements.whenDefined('cds-multi-select').then(() => {
   $('loc').sortItems = (items, { values }) => [...items].sort((a, b) => Number(values.includes(b.getAttribute('value'))) - Number(values.includes(a.getAttribute('value'))));
 });
-$('exp').value = state.myExp; $('expUnknown').checked = state.expUnknown;
+$('exp').value = state.myExp; $('expUnknown').checked = state.expUnknown; $('hideGrad').checked = state.hideGrad; $('posted').value = state.posted;
 
 const SECTIONS = [...document.querySelectorAll('#acc cds-accordion-item')];
 const savedOpen = store.get('jobzy.sections');
@@ -591,7 +602,7 @@ if (savedOpen !== null) {
   const open = new Set(savedOpen.split(',').filter(Boolean));
   SECTIONS.forEach((it) => { it.open = open.has(it.dataset.sec); });
 }
-const activeIn = { loc: () => state.locs.size || state.remote, exp: () => state.myExp !== '', inv: () => state.investors.size, fresh: () => state.fresh, role: () => state.role };
+const activeIn = { loc: () => state.locs.size || state.remote, exp: () => state.myExp !== '', inv: () => state.investors.size, role: () => state.role };
 SECTIONS.forEach((it) => { if (activeIn[it.dataset.sec]?.()) it.open = true; });
 $('acc').addEventListener('cds-accordion-item-toggled', () => {
   store.set('jobzy.sections', SECTIONS.filter((it) => it.open).map((it) => it.dataset.sec).join(','));
@@ -599,6 +610,7 @@ $('acc').addEventListener('cds-accordion-item-toggled', () => {
 
 $('loc').addEventListener('cds-multi-select-selected', (e) => { const v = e.target.value || ''; store.set('jobzy.locs', v); update({ locs: new Set(v.split(',').filter(Boolean)) }); });
 $('exp').addEventListener('cds-dropdown-selected', (e) => { const v = e.detail.item.value; store.set('jobzy.myExp', v); update({ myExp: v }); });
+$('hideGrad').addEventListener('cds-toggle-changed', (e) => { const v = e.target.checked; store.set('jobzy.hideGrad', String(v)); update({ hideGrad: v }); });
 $('expUnknown').addEventListener('cds-checkbox-changed', (e) => { const v = e.target.checked; store.set('jobzy.expUnknown', String(v)); update({ expUnknown: v }); });
 $('role').addEventListener('cds-radio-button-group-changed', (e) => update({ role: e.detail?.value ?? e.target.value ?? '' }));
 $('investors').addEventListener('cds-checkbox-changed', (e) => {
@@ -607,9 +619,8 @@ $('investors').addEventListener('cds-checkbox-changed', (e) => {
   update({ investors: next });
 });
 $('sort').addEventListener('cds-dropdown-selected', (e) => update({ sort: e.detail.item.value }));
-$('day').addEventListener('cds-dropdown-selected', (e) => load(e.detail.item.value));
+$('posted').addEventListener('cds-dropdown-selected', (e) => { const v = e.detail.item.value; store.set('jobzy.posted', v); update({ posted: v }); });
 $('remote').addEventListener('cds-toggle-changed', (e) => update({ remote: e.target.checked }));
-$('fresh').addEventListener('cds-toggle-changed', (e) => update({ fresh: e.target.checked }));
 let timer;
 $('q').addEventListener('cds-search-input', (e) => { clearTimeout(timer); const v = e.detail.value || ''; timer = setTimeout(() => update({ q: v.trim() }), 150); });
 $('pager').addEventListener('cds-pagination-changed-current', (e) => { state.start = e.detail.start; render(); toTop(); });
@@ -618,11 +629,12 @@ $('pager').addEventListener('cds-page-sizes-select-changed', (e) => update({ siz
 function clearAll() {
   $('q').value = ''; $('role').value = '';
   $('role').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === ''; });
-  $('remote').checked = false; $('fresh').checked = false;
+  $('remote').checked = false;
+  $('posted').value = ''; store.set('jobzy.posted', '');
   $('exp').value = ''; store.set('jobzy.myExp', '');
   $('loc').value = ''; store.set('jobzy.locs', '');
   state.investors = new Set(); syncChecks();
-  update({ q: '', role: '', remote: false, fresh: false, myExp: '', locs: new Set() });
+  update({ q: '', role: '', remote: false, posted: '', myExp: '', locs: new Set() });
 }
 $('clear').addEventListener('click', clearAll);
 
@@ -631,7 +643,7 @@ $('chips').addEventListener('cds-dismissible-tag-closed', (e) => {
   const k = e.target.dataset.k || '';
   if (k === 'q') { $('q').value = ''; update({ q: '' }); }
   else if (k === 'remote') { $('remote').checked = false; update({ remote: false }); }
-  else if (k === 'fresh') { $('fresh').checked = false; update({ fresh: false }); }
+  else if (k === 'posted') { $('posted').value = ''; store.set('jobzy.posted', ''); update({ posted: '' }); }
   else if (k === 'exp') { $('exp').value = ''; store.set('jobzy.myExp', ''); update({ myExp: '' }); }
   else if (k === 'role') { $('role').value = ''; $('role').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === ''; }); update({ role: '' }); }
   else if (k.startsWith('inv:')) { const next = new Set(state.investors); next.delete(k.slice(4)); state.investors = next; syncChecks(); update({}); }
@@ -653,7 +665,6 @@ document.addEventListener('keydown', (e) => {
 });
 mobile.addEventListener('change', () => { if (!mobile.matches) closeSheet(); });
 
-loadDays();
 load('');
 });
 </script>
