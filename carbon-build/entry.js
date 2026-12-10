@@ -20,3 +20,6 @@ import '@carbon/web-components/es/components/inline-loading/index.js';
 import '@carbon/web-components/es/components/radio-button/index.js';
 import '@carbon/web-components/es/components/multi-select/index.js';
 import '@carbon/web-components/es/components/accordion/index.js';
+import '@carbon/web-components/es/components/text-input/index.js';
+import '@carbon/web-components/es/components/textarea/index.js';
+import '@carbon/web-components/es/components/password-input/index.js';

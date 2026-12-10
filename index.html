@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/carbon.css">
 <script defer src="assets/carbon.js"></script>
 <script defer src="assets/places.js"></script>
+<script defer src="assets/applications.js"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -42,6 +43,10 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 
 <cds-header aria-label="Jobzy">
   <cds-header-name href="./" prefix="Jobzy">Design jobs</cds-header-name>
+  <cds-header-nav menu-bar-label="Jobzy">
+    <cds-header-nav-item href="#jobs" id="navJobs">Jobs</cds-header-nav-item>
+    <cds-header-nav-item href="#applications" id="navApps">Applications</cds-header-nav-item>
+  </cds-header-nav>
   <div class="meta" aria-live="polite">
     <span class="when" id="updated">Loading the latest scan…</span>
     <cds-tag size="sm" type="gray" id="status">Loading</cds-tag>
@@ -255,6 +260,109 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   </style>
 </div>
 
+
+<style>
+/* ---------- Applications (Kanban) ---------- */
+.viewswitch{display:none}
+.apps{position:fixed;top:48px;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--cds-background)}
+.apps-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding:24px clamp(16px,3vw,32px) 16px}
+.apps-head h1{font-size:32px;line-height:40px;font-weight:300;margin:0 0 4px}
+.apps-head p{margin:0;font-size:14px;line-height:20px;color:var(--cds-text-secondary)}
+.apps-actions{display:flex;flex-wrap:wrap;gap:8px}
+.connect{max-width:640px;margin:0 clamp(16px,3vw,32px) 32px;padding:24px !important}
+.connect h2{font-size:20px;line-height:28px;font-weight:400;margin:0 0 8px}
+.connect p,.connect li{font-size:14px;line-height:20px;color:var(--cds-text-secondary)}
+.connect ol{list-style:decimal;padding-left:20px;margin:8px 0 16px}
+.connect li{margin-bottom:4px}
+.connect .row{display:grid;gap:16px;margin:16px 0}
+.board-wrap{flex:1;min-height:0;overflow:auto;padding:0 clamp(16px,3vw,32px) 24px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(272px,1fr);gap:1px;min-height:100%;background:var(--cds-border-subtle-01);border:1px solid var(--cds-border-subtle-01)}
+.col{display:flex;flex-direction:column;background:var(--cds-layer-01);min-height:0}
+.col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 4px}
+.col-head h2{font-size:14px;line-height:20px;font-weight:600;margin:0;letter-spacing:.16px}
+.col-head cds-tag{margin:0}
+.col-hint{margin:0;padding:0 16px 8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
+.col-body{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;overflow-y:auto;min-height:120px}
+.col-body.over{outline:2px dashed var(--cds-focus);outline-offset:-4px;background:var(--cds-layer-hover-01)}
+.col-empty{margin:8px;font-size:12px;color:var(--cds-text-helper)}
+.kcard{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 16px;background:var(--cds-layer-02,var(--cds-background));border:1px solid var(--cds-border-subtle-02,var(--cds-border-subtle-01));cursor:pointer}
+.kcard:hover{background:var(--cds-layer-hover-02,var(--cds-layer-hover-01))}
+.kcard:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
+.kcard.dragging{opacity:.5}
+.k-co{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.k-title{font-size:14px;line-height:20px;font-weight:600;color:var(--cds-text-primary)}
+.k-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.k-tags cds-tag{margin:0}
+.k-meta{font-size:12px;line-height:16px;color:var(--cds-text-helper)}
+.am-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
+.am-links{margin:0 0 16px;font-size:14px}
+.am-h{font-size:16px;line-height:24px;font-weight:600;margin:24px 0 12px}
+.qs{display:grid;gap:24px}
+.q-label{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary);margin-bottom:4px}
+.q-file{margin:0;font-size:14px}
+.hist{list-style:none;margin:0;padding:0;font-size:14px;line-height:20px}
+.hist li{display:flex;gap:16px;padding:4px 0;border-bottom:1px solid var(--cds-border-subtle-01)}
+.hist span{flex:none;width:9em;color:var(--cds-text-helper)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:9500;display:flex;flex-direction:column;gap:8px}
+.draft-btn svg{fill:currentColor}
+.inapps{margin-left:auto}
+@media(max-width:1056px){
+  .viewswitch{display:block;position:fixed;top:48px;left:0;right:0;z-index:7500;background:var(--cds-background);padding:8px 16px;border-bottom:1px solid var(--cds-border-subtle-01)}
+  .app,.apps{top:104px}
+  .board{grid-auto-columns:85vw;scroll-snap-type:x mandatory}
+  .col{scroll-snap-align:start}
+  #toasts{left:16px;right:16px;top:auto;bottom:88px}
+}
+</style>
+<div class="viewswitch"><cds-content-switcher id="viewSwitch" value="jobs" size="sm">
+  <cds-content-switcher-item value="jobs" selected>Jobs</cds-content-switcher-item>
+  <cds-content-switcher-item value="applications">Applications</cds-content-switcher-item>
+</cds-content-switcher></div>
+
+<section class="apps" id="appsView" hidden aria-label="Applications">
+  <div class="apps-head">
+    <div>
+      <h1>Applications</h1>
+      <p id="appsSub">Drafted answers, ready for your review.</p>
+    </div>
+    <div class="apps-actions" id="appsActions">
+      <cds-button kind="primary" size="md" id="appsDraft">Draft today's matches</cds-button>
+      <cds-button kind="tertiary" size="md" id="appsRefresh">Refresh</cds-button>
+      <cds-button kind="ghost" size="md" id="appsDisconnect">Disconnect</cds-button>
+    </div>
+  </div>
+  <cds-tile class="connect" id="appsConnect">
+    <h2>Connect your private applications</h2>
+    <p>Your profile, drafts and progress live in your private GitHub repository, not on this public site. Connect it once on each device you use.</p>
+    <ol>
+      <li>On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token.</li>
+      <li>Repository access: <strong>Only select repositories</strong> → your private repository.</li>
+      <li>Permissions: <strong>Contents: Read and write</strong> and <strong>Actions: Read and write</strong>. Expiration: 90 days.</li>
+      <li>Paste it below. It stays in this browser only; Disconnect removes it.</li>
+    </ol>
+    <div class="row">
+      <cds-text-input id="appsRepo" label="Private repository" value="romeet9/jobzy-private" helper-text="owner/name"></cds-text-input>
+      <cds-password-input id="appsToken" label="Fine-grained access token" show-password-visibility-toggle autocomplete="off"></cds-password-input>
+    </div>
+    <cds-button kind="primary" id="appsConnectBtn">Connect</cds-button>
+  </cds-tile>
+  <div class="board-wrap" id="appsBoardWrap"><div class="board" id="board"></div></div>
+</section>
+
+<cds-modal id="appModal" size="lg" has-scrolling-content aria-label="Application">
+  <cds-modal-header>
+    <cds-modal-close-button></cds-modal-close-button>
+    <cds-modal-label id="am-co"></cds-modal-label>
+    <cds-modal-heading id="am-title"></cds-modal-heading>
+  </cds-modal-header>
+  <cds-modal-body id="am-body"></cds-modal-body>
+  <cds-modal-footer>
+    <cds-modal-footer-button kind="ghost" id="am-skip">Skip</cds-modal-footer-button>
+    <cds-modal-footer-button kind="secondary" id="am-save">Save edits</cds-modal-footer-button>
+    <cds-modal-footer-button kind="primary" id="am-approve">Approve</cds-modal-footer-button>
+  </cds-modal-footer>
+</cds-modal>
+<div id="toasts" aria-live="polite"></div>
 <style>
 .facts-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px 24px;margin:0 0 24px;padding:16px;background:var(--cds-layer-02,var(--cds-layer-01))}
 .facts-m div{display:flex;flex-direction:column;gap:4px}
@@ -502,6 +610,12 @@ function render() {
       ${j.summary ? `<p class="summary">${esc(j.summary)}</p>` : ''}
       <div class="post-foot">
         <button class="more" data-i="${n}">${j.jd ? 'Read full job description' : 'View job details'} →</button>
+        ${(() => {
+          const A = window.JobzyApps; if (!A?.connected()) return '';
+          const st = A.statusOf(j.id);
+          return st ? `<cds-tag size="md" type="blue" class="inapps">In Applications: ${esc(st)}</cds-tag>`
+            : `<cds-button size="md" kind="ghost" class="draft-btn inapps" data-draft="${esc(j.id)}">Draft answers</cds-button>`;
+        })()}
         ${c.link ? `<cds-button size="md" kind="tertiary" href="${esc(c.link)}" target="_blank">Apply${LAUNCH}</cds-button>` : ''}
       </div>
     </cds-tile>`;
@@ -664,6 +778,21 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !mobile.matches && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && !document.activeElement?.closest?.('cds-search, cds-multi-select')) { e.preventDefault(); $('q').focus(); }
 });
 mobile.addEventListener('change', () => { if (!mobile.matches) closeSheet(); });
+
+// ---------- Views: Jobs and Applications ----------
+window.Jobzy = { rerender: () => { if (state.data) render(); } };
+function route() {
+  const apps = location.hash === '#applications';
+  $('appsView').hidden = !apps;
+  $('app').style.display = apps ? 'none' : '';
+  $('navJobs').toggleAttribute('is-active', !apps); $('navApps').toggleAttribute('is-active', apps);
+  $('viewSwitch').value = apps ? 'applications' : 'jobs';
+  $('viewSwitch').querySelectorAll('cds-content-switcher-item').forEach((it) => { it.selected = it.value === (apps ? 'applications' : 'jobs'); });
+  if (apps) window.JobzyApps?.show();
+}
+window.addEventListener('hashchange', route);
+$('viewSwitch').addEventListener('cds-content-switcher-selected', (e) => { location.hash = e.detail.item.value === 'applications' ? '#applications' : '#jobs'; });
+route();
 
 load('');
 });
