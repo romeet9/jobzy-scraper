@@ -28,7 +28,7 @@
   const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), (c) => c.charCodeAt(0)));
   const b64encode = (s) => { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
   async function gh(path, opts = {}) {
-    const res = await fetch(`https://api.github.com/repos/${conn.repo}/${path}`, {
+    const res = await fetch(`https://api.github.com/repos/${conn.repo}${path ? '/' + path : ''}`, {
       ...opts,
       headers: { Authorization: `Bearer ${conn.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
     });
@@ -89,7 +89,7 @@
       if (e.status === 404) connectError(`Can't find ${repo}`, 'Either the repository doesn\'t exist yet, or the token wasn\'t given access to it. Create the private repository first, then make the token with "Only select repositories" → this repository.');
       else if (e.status === 401) connectError('GitHub rejected the token', 'Check you copied all of it and that it hasn\'t expired.');
       else if (e.status === 403) connectError('The token is missing a permission', 'Give it Contents: Read and write, and Actions: Read and write.');
-      else connectError('Couldn\'t reach GitHub', String(e.message || e));
+      else connectError('Couldn\'t reach GitHub', `${e.message || e}. Check your internet connection and that no extension is blocking api.github.com, then try again.`);
     } finally { btn.disabled = false; btn.textContent = 'Connect'; }
   }
   function disconnect() {
