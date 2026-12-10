@@ -68,9 +68,15 @@
     $('appsConnect').hidden = !show; $('appsBoardWrap').hidden = show;
     $('appsActions').hidden = show;
   }
+  function connectError(title, subtitle) {
+    $('appsConnectMsg').innerHTML = title ? `<cds-inline-notification kind="error" low-contrast hide-close-button title="${esc(title)}" subtitle="${esc(subtitle || '')}"></cds-inline-notification>` : '';
+  }
   async function connect() {
     const repo = $('appsRepo').value.trim(), token = $('appsToken').value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { toast('error', 'Add the repository and token'); return; }
+    connectError('');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { connectError('Check the repository name', 'Use owner/name, for example romeet9/jobzy-private.'); return; }
+    if (!token) { connectError('Paste your access token', 'Create a fine-grained token on GitHub using the steps above.'); return; }
+    const btn = $('appsConnectBtn'); btn.disabled = true; btn.textContent = 'Connecting…';
     Object.assign(conn, { repo, token });
     try {
       await gh('');
@@ -80,8 +86,11 @@
       showConnect(false); await loadBoard(); window.Jobzy?.rerender?.();
     } catch (e) {
       conn.token = '';
-      toast('error', 'Couldn\'t connect', e.status === 404 ? 'Repository not found, or the token can\'t see it.' : e.status === 401 ? 'The token was rejected. Check it hasn\'t expired.' : String(e.message));
-    }
+      if (e.status === 404) connectError(`Can't find ${repo}`, 'Either the repository doesn\'t exist yet, or the token wasn\'t given access to it. Create the private repository first, then make the token with "Only select repositories" → this repository.');
+      else if (e.status === 401) connectError('GitHub rejected the token', 'Check you copied all of it and that it hasn\'t expired.');
+      else if (e.status === 403) connectError('The token is missing a permission', 'Give it Contents: Read and write, and Actions: Read and write.');
+      else connectError('Couldn\'t reach GitHub', String(e.message || e));
+    } finally { btn.disabled = false; btn.textContent = 'Connect'; }
   }
   function disconnect() {
     store.set('jobzy.apps.token', null); conn.token = ''; index = [];
