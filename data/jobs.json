@@ -1,17 +1,17 @@
 {
   "updated_at": "2026-12-19T11:04:57.940Z",
-  "total": 482,
+  "total": 464,
   "new_today": 32,
   "by_role": {
     "Product Designer": 410,
-    "Design Engineer": 68,
-    "Interaction Designer": 4
+    "Interaction Designer": 4,
+    "Design Engineer": 50
   },
   "by_source": {
-    "Accel": 177,
+    "Accel": 167,
     "General Catalyst": 158,
-    "Lightspeed": 105,
-    "Sequoia": 35,
+    "Lightspeed": 99,
+    "Sequoia": 33,
     "a16z": 42,
     "Y Combinator": 17,
     "Bessemer": 25,
@@ -273,36 +273,6 @@
       }
     },
     {
-      "id": "swiftkey|senior-security-ip-design-engineer",
-      "title": "Senior Security IP Design Engineer",
-      "company": "Swiftkey",
-      "locations": [
-        "Mountain View, CA, USA"
-      ],
-      "remote": false,
-      "salary": "USD 120K–235K / year",
-      "posted_at": "2026-12-18T10:27:18.000Z",
-      "apply_url": "https://apply.careers.microsoft.com/careers/job/1970393557132510",
-      "job_page": "https://jobs.accel.com/companies/swiftkey-2-58b53b48-a0ca-4576-90f2-99ae2fffdb6d/jobs/103354892-senior-security-ip-design-engineer",
-      "company_stage": "Acquisition",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-18T11:40:06.517Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "4a405397d2fa05fd",
-      "summary": "Overview Microsoft Silicon, Cloud Hardware, and Infrastructure Engineering (SCHIE) is the team behind Microsoft’s expanding Cloud Infrastructure and responsible for powering Microsoft’s “Intelligent Cloud” mission. SCHIE delivers the core infrastructure and foundational technologies for Microsoft's over 200 online…",
-      "exp": {
-        "min": 1,
-        "max": null,
-        "text": "1+ year(s) technical engineering experience OR Master's Degree in Electrical Engineering, Computer Engineering, Compu"
-      }
-    },
-    {
       "id": "swiftkey|senior-product-designer",
       "title": "Senior Product Designer",
       "company": "Swiftkey",
@@ -507,220 +477,6 @@
         "max": null,
         "text": "Estimated from the job title",
         "estimated": true
-      }
-    },
-    {
-      "id": "blue-origin|fluids-design-engineer-iii",
-      "title": "Fluids Design Engineer III",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Florida, USA",
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": "USD 111K–155K / year",
-      "posted_at": "2026-12-16T15:52:41.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Space-Coast-FL/Fluids-Design-Engineer-III_R69334",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187650-fluids-design-engineer-iii",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-16T13:45:48.473Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "748ce8fa4c9be1bb",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 5,
-        "max": null,
-        "text": "5+ years of experience in a similar role"
-      }
-    },
-    {
-      "id": "blue-origin|mechanisms-design-engineer-iii",
-      "title": "Mechanisms Design Engineer III",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Florida, USA",
-        "Denver, CO, USA"
-      ],
-      "remote": false,
-      "salary": "USD 111K–155K / year",
-      "posted_at": "2026-12-16T15:52:25.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Denver-CO/Mechanisms-Design-Engineer-III_R76127-1",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187556-mechanisms-design-engineer-iii",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-17T08:54:54.072Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "9786281ee72ec98c",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 5,
-        "max": null,
-        "text": "5+ years of professional experience in full-lifecycle mechanism design for aerospace or similar high-performance appli"
-      }
-    },
-    {
-      "id": "blue-origin|design-engineer-iii-platform-project-sunrise",
-      "title": "Design Engineer III - Platform - Project Sunrise",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Florida, USA",
-        "Reston, VA, USA",
-        "Kent, WA, USA",
-        "Huntsville, AL, USA",
-        "Denver, CO, USA",
-        "Hutto, TX, USA"
-      ],
-      "remote": false,
-      "salary": null,
-      "posted_at": "2026-12-16T15:52:24.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Denver-CO/Design-Engineer-III---Platform---Project-Sunrise_R76870",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187550-design-engineer-iii-platform-project-sunrise",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-17T08:54:54.072Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "a5d37c887d941db6",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed. At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": null
-    },
-    {
-      "id": "blue-origin|fluid-systems-design-engineer-ii",
-      "title": "Fluid Systems Design Engineer II",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Florida, USA",
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": "USD 99K–139K / year",
-      "posted_at": "2026-12-16T15:52:18.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Space-Coast-FL/Fluid-Systems-Design-Engineer-II_R77320",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187505-fluid-systems-design-engineer-ii",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-14T18:00:52.365Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "d7dcd0f002903213",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 2,
-        "max": null,
-        "text": "2+ years of professional engineering experience with complex fluid systems"
-      }
-    },
-    {
-      "id": "blue-origin|design-engineer-iii",
-      "title": "Design Engineer III",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": null,
-      "posted_at": "2026-12-16T15:52:05.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Greater-Seattle-Area/Design-Engineer-III_R77312",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187368-design-engineer-iii",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-17T08:54:54.072Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "5311a3fface67330",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed. At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 5,
-        "max": null,
-        "text": "5+ years of hands-on experience operating and maintaining test chambers and automated test and measurement equipment S"
-      }
-    },
-    {
-      "id": "blue-origin|design-engineer-ii",
-      "title": "Design Engineer II",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": "USD 107K–150K / year",
-      "posted_at": "2026-12-16T15:52:05.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Greater-Seattle-Area/Design-Engineer-II_R77309",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187369-design-engineer-ii",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-17T08:54:54.072Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "2342d3d29b723ce0",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 2,
-        "max": null,
-        "text": "2+ years of hands-on experience operating and maintaining test chambers and automated test and measurement equipment ."
-      }
-    },
-    {
-      "id": "blue-origin|sr-design-engineer",
-      "title": "Sr Design Engineer",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": null,
-      "posted_at": "2026-12-16T15:52:05.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Greater-Seattle-Area/Sr-Design-Engineer_R77313",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/103187370-sr-design-engineer",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-17T08:54:54.072Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "26401bd923e65569",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed. At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 8,
-        "max": null,
-        "text": "8+ years of hands-on experience operating and maintaining test chambers and automated test and measurement equipment S"
       }
     },
     {
@@ -1473,37 +1229,6 @@
       }
     },
     {
-      "id": "intel|emib-design-engineer",
-      "title": "EMIB Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "India, Bangalore",
-        "India"
-      ],
-      "remote": false,
-      "salary": "USD 60K–2000K / year",
-      "posted_at": "2026-12-15T00:00:00.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/India-Bangalore/EMIB-Design-Engineer_JR0289817-1",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "7cdc494d3ece70a2",
-      "summary": "Job Details: Job Description: -Silicon Package Design Engineer provide project management and are responsible for defining and developing EMIBs / Assembly Test Chips in Intel processes. -Responsible for leading the definition and development of EMIB, Assembly Test Chips/Design Rules used to certify next gen package…",
-      "exp": {
-        "min": 4,
-        "max": null,
-        "text": "4+ years of experience - Familiarity with Cadence Virtuoso suite of tools - Experience with Si Layout Design, DRC/DFM"
-      }
-    },
-    {
       "id": "lightspeed|senior-manager-product-design",
       "title": "Senior Manager, Product Design",
       "company": "Lightspeed",
@@ -1565,73 +1290,6 @@
         "min": 12,
         "max": null,
         "text": "12+ years in product design, including 5+ years managing designers and at least 2 years managing managers"
-      }
-    },
-    {
-      "id": "spacex|baw-filter-design-engineer-starlink-akoustis-",
-      "title": "BAW Filter Design Engineer (Starlink/Akoustis)",
-      "company": "SpaceX",
-      "investors": [
-        "Sequoia",
-        "a16z",
-        "DataPower Ventures",
-        "DFJ Growth",
-        "Gaingels",
-        "HOF Capital",
-        "VU Venture Partners"
-      ],
-      "locations": [
-        "Bastrop, TX"
-      ],
-      "remote": false,
-      "salary": "USD 95K–205K / year",
-      "posted_at": "2026-12-14T10:50:34.000Z",
-      "apply_url": "https://boards.greenhouse.io/spacex/jobs/8967719002?gh_jid=8967719002",
-      "company_website": "https://spacex.com/",
-      "company_stage": null,
-      "role": "Design Engineer",
-      "sources": [
-        "Sequoia"
-      ],
-      "first_seen": "2026-12-15T22:12:36.934Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "c6e6279aef791b85",
-      "summary": "SpaceX was founded under the belief that a future where humanity is out exploring the stars is fundamentally more exciting than one where we are not. Today SpaceX is actively developing the technologies to make this possible, with the ultimate goal of enabling human life on Mars. BAW FILTER DESIGN ENGINEER…",
-      "exp": {
-        "min": 1,
-        "max": null,
-        "text": "1+ years of experience in RF filter, acoustic resonator, or RF circuit design (graduate research, internship, and extr"
-      }
-    },
-    {
-      "id": "intel|laser-systems-and-optomechanical-design-engineer",
-      "title": "Laser Systems and Optomechanical Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "Scotland, Livingston",
-        "United Kingdom"
-      ],
-      "remote": false,
-      "salary": "USD 105K–205K / year",
-      "posted_at": "2026-12-14T00:00:00.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/Scotland-Livingston/Laser-Systems-and-Optomechanical-Design-Engineer_JR0289941",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "67a69033d82d03a8",
-      "summary": "Job Details: Job Description: About the Team You will join Intel Corporation's world-class Advanced Packaging Technology and Manufacturing (APTM) Design Development team, a group dedicated to advancing optical systems and photonic technologies that drive Intel's leadership in the semiconductor industry. The team…",
-      "exp": {
-        "min": 10,
-        "max": null,
-        "text": "A minimum of 10 years of experience in designing, developing, and optimising high-precision optical systems or laser-pro"
       }
     },
     {
@@ -4670,42 +4328,6 @@
       "jd": "f676e9d43f06010d",
       "summary": "About the Team OpenAI’s mission is to ensure that general-purpose artificial intelligence benefits all of humanity. The Ads team is exploring how AI can create more useful connections between people and businesses while helping businesses grow. We’re particularly interested in making sophisticated advertising…",
       "exp": null
-    },
-    {
-      "id": "blue-origin|senior-design-engineer-platform-project-sunrise",
-      "title": "Senior Design Engineer — Platform-Project Sunrise",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Florida, USA",
-        "Reston, VA, USA",
-        "Kent, WA, USA",
-        "Huntsville, AL, USA",
-        "Denver, CO, USA",
-        "Hutto, TX, USA"
-      ],
-      "remote": false,
-      "salary": "USD 145K–203K / year",
-      "posted_at": "2026-11-19T12:00:25.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Denver-CO/Design-Engineer---Platform-Project-Sunrise_R75751",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/100245802-senior-design-engineer-platform-project-sunrise",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-16T16:20:58.589Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "40d0d8cc26aedf8f",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 5,
-        "max": null,
-        "text": "Estimated from the job title",
-        "estimated": true
-      }
     },
     {
       "id": "swiftkey|senior-design-technologist-design-systems",
@@ -8382,37 +8004,6 @@
       }
     },
     {
-      "id": "blue-origin|sr-design-engineer-project-sunrise",
-      "title": "Sr. Design Engineer, Project Sunrise",
-      "company": "BLUE ORIGIN",
-      "locations": [
-        "Denver, CO, USA",
-        "Seattle, WA, USA"
-      ],
-      "remote": false,
-      "salary": "USD 134K–203K / year",
-      "posted_at": "2026-10-14T14:29:30.000Z",
-      "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/Denver-CO/Sr-Design-Engineer--Project-Sunrise_R73618",
-      "job_page": "https://jobs.accel.com/companies/blue-origin/jobs/96993006-sr-design-engineer-project-sunrise",
-      "company_stage": "Private Equity",
-      "role": "Design Engineer",
-      "investors": [
-        "Accel"
-      ],
-      "sources": [
-        "Accel"
-      ],
-      "first_seen": "2026-12-14T18:00:52.365Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "30421d5117103cff",
-      "summary": "Application close date: Applications will be accepted on an ongoing basis until the requisition is closed.At Blue Origin, we envision millions of people living and working in space for the benefit of Earth. We’re working to develop reusable, safe, and low-cost space vehicles and systems within a culture of safety,…",
-      "exp": {
-        "min": 8,
-        "max": null,
-        "text": "8+ years of progressive experience in the detailed design and analysis of complex mechanical systems"
-      }
-    },
-    {
       "id": "spindle|lead-product-designer-qualified-ai-products",
       "title": "Lead Product Designer - Qualified, AI Products",
       "company": "Spindle Ai (spindle.ai)",
@@ -8532,68 +8123,6 @@
         "min": 8,
         "max": null,
         "text": "8+ years of product design experience, with a track record of setting the visual direction for a shipped B2B or prosum"
-      }
-    },
-    {
-      "id": "intel|chassis-ip-senior-design-engineer",
-      "title": "Chassis IP Senior Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "India, Bangalore",
-        "India"
-      ],
-      "remote": false,
-      "salary": null,
-      "posted_at": "2026-10-14T00:00:00.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/India-Bangalore/Chassis-IP-Senior-Design-Engineer_JR0287883",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "93dd379c4c93920d",
-      "summary": "Job Details: Job Description: Intel is seeking an experienced Logic Design engineer for the Intel Chassis Group, which is chartered to deliver the chassis for SoCs within Intel. The role involves logic design of component and foundation IPs which can be used to build an SoC chassis. The ideal candidate will have…",
-      "exp": {
-        "min": 10,
-        "max": null,
-        "text": "a minimum of 10 years of experience in logic design and RTL development"
-      }
-    },
-    {
-      "id": "intel|chassis-ip-design-engineer",
-      "title": "Chassis IP Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "India, Bangalore",
-        "India"
-      ],
-      "remote": false,
-      "salary": "USD 60K–2000K / year",
-      "posted_at": "2026-10-14T00:00:00.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/India-Bangalore/Chassis-IP-Design-Engineer_JR0287882",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "debe73c90896f06d",
-      "summary": "Job Details: Job Description: The Role and Impact As an IP Logic Design Engineer, you will be instrumental in developing and optimizing logic designs for high-performance IP blocks that drive Intel's cutting-edge SoC solutions. Your day-to-day responsibilities will include writing register transfer level (RTL) code,…",
-      "exp": {
-        "min": 4,
-        "max": null,
-        "text": "4+ years of experience in state-of-the-art SoC or IP design OR Master's degree with 3+ years of experience"
       }
     },
     {
@@ -9559,37 +9088,6 @@
       }
     },
     {
-      "id": "intel|senior-photonics-design-engineer",
-      "title": "Senior Photonics Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "US, California, Santa Clara",
-        "United States of America"
-      ],
-      "remote": false,
-      "salary": "USD 164K–232K / year",
-      "posted_at": "2026-10-01T00:00:00.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/US-California-Santa-Clara/Senior-Photonics-Design-Engineer_JR0287103",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "72a1922d6ca47a6c",
-      "summary": "Job Details: Job Description: The Role and Impact We are seeking a Silicon Photonics Design Engineer specializing in actives design. In this role you will contribute directly to the design, simulation, optimization, and development of advanced photonic components for next-generation optical communication systems. Your…",
-      "exp": {
-        "min": 6,
-        "max": null,
-        "text": "6+ years of relevant experience"
-      }
-    },
-    {
       "id": "neon|staff-product-designer-agentic-coding",
       "title": "Staff Product Designer, Agentic Coding",
       "company": "Neon",
@@ -9887,38 +9385,6 @@
       }
     },
     {
-      "id": "mach|senior-conceptual-design-engineer-advanced-concepts",
-      "title": "Senior Conceptual Design Engineer, Advanced Concepts",
-      "company": "Mach Industries",
-      "investors": [
-        "Sequoia",
-        "DataPower Ventures",
-        "Mantis"
-      ],
-      "locations": [
-        "Huntington Beach, California, United States"
-      ],
-      "remote": false,
-      "salary": "USD 155K–195K / year",
-      "posted_at": "2026-09-25T08:59:31.000Z",
-      "apply_url": "https://job-boards.greenhouse.io/machindustries/jobs/4388633009",
-      "company_website": "https://machindustries.com/",
-      "company_stage": "Growth",
-      "role": "Design Engineer",
-      "sources": [
-        "Sequoia"
-      ],
-      "first_seen": "2026-12-19T11:04:57.940Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "1830b6ceb93437f9",
-      "summary": "About Mach Industries Founded in 2023, Mach Industries is a rapidly growing defense technology company focused on developing next-generation autonomous defense platforms. At the core of our mission is the commitment to delivering scalable, decentralized defense systems that enhance the strategic capabilities of the…",
-      "exp": {
-        "min": 7,
-        "max": null,
-        "text": "7+ years of experience in aerospace vehicle design, conceptual design, or related advanced aerospace development"
-      }
-    },
-    {
       "id": "tennr|senior-product-designer",
       "title": "Senior Product Designer",
       "company": "Tennr",
@@ -9953,44 +9419,6 @@
         "min": 6,
         "max": null,
         "text": "6+ years"
-      }
-    },
-    {
-      "id": "intel|quantum-qubit-design-engineer",
-      "title": "Quantum Qubit Design Engineer",
-      "company": "Intel",
-      "investors": [
-        "Lightspeed"
-      ],
-      "locations": [
-        "US, Oregon, Hillsboro",
-        "United States of America",
-        "US, Pennsylvania, Allentown",
-        "US, New York, New York",
-        "US, Massachusetts, Beaver Brook",
-        "US, California, Santa Clara",
-        "US, California, Folsom",
-        "US, Arizona, Phoenix",
-        "US, Texas, Austin"
-      ],
-      "remote": false,
-      "salary": "USD 142K–269K / year",
-      "posted_at": "2026-09-22T23:57:53.000Z",
-      "apply_url": "https://intel.wd1.myworkdayjobs.com/External/job/US-Oregon-Hillsboro/Quantum-Qubit-Design-Engineer_JR0287330",
-      "company_website": "https://intel.com",
-      "company_stage": "Public",
-      "role": "Design Engineer",
-      "sources": [
-        "Lightspeed"
-      ],
-      "first_seen": "2026-12-14T23:34:10.929Z",
-      "last_seen": "2026-12-19T11:04:57.940Z",
-      "jd": "08a39d67e9105a69",
-      "summary": "Job Details: Job Description: Intel Corporation is the world's largest semiconductor company and a global leader in computing innovation. Our Quantum Computing Group represents Intel's bold venture into the next frontier of computing technology, leveraging our decades of semiconductor manufacturing expertise to…",
-      "exp": {
-        "min": 4,
-        "max": null,
-        "text": "4 years of experience, Master's degree with 3 years of experience, or Ph.D"
       }
     },
     {

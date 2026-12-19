@@ -15,7 +15,7 @@ export const EXCLUDE = /\b(mechanical|electrical|electronics?|rf|asic|analog|dig
 
 // Hardware companies: their "Design Engineer" jobs are mechanical, not UI, so that role is skipped for them.
 // Product Designer and Interaction Designer jobs at these companies are still kept.
-export const HARDWARE_COMPANIES = /^(anduril|relativity space|rekise marine|zetwerk|re:build manufacturing|hypersonica|castelion|cesiumastro|the boring company|k2 space|proxima fusion|helsing|the exploration company|zipline|dominion dynamics|drivenets|unconventional ai|fractile)/i;
+export const HARDWARE_COMPANIES = /^(anduril|relativity space|rekise marine|zetwerk|re:build manufacturing|hypersonica|castelion|cesiumastro|the boring company|k2 space|proxima fusion|helsing|the exploration company|zipline|dominion dynamics|drivenets|unconventional ai|fractile|intel|blue origin|spacex|mach industries)/i;
 
 // The job boards to scan.
 //   type "consider": boards that say "Powered by Consider"

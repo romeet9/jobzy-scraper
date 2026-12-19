@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import { attachDescriptions } from './jd.js';
+import { isUiDesignEngineer } from './design-engineer.js';
 import {
   SEARCH_TERMS, ROLES, EXCLUDE, HARDWARE_COMPANIES, INVESTOR_ALIASES, BOARDS, YC_PAGES, MAX_LOAD_MORE, STOP_AFTER_EMPTY_PAGES,
 } from './config.js';
@@ -315,6 +316,17 @@ async function main() {
   // Full job descriptions for the pop-up (only for jobs that don't have one saved yet).
   await attachDescriptions([...jobs.values()], context);
   await browser.close();
+
+  // "Design Engineer" titles also cover hardware jobs (chips, rockets, mechanical parts).
+  // Read each one's description and keep only UI / product design-engineering roles.
+  let droppedHardware = 0;
+  for (const [id, job] of jobs) {
+    if (job.role !== 'Design Engineer') continue;
+    let html = '';
+    try { html = JSON.parse(await fs.readFile(`data/jd/${job.jd}.json`, 'utf8')).html; } catch {}
+    if (!isUiDesignEngineer(job.title, html)) { jobs.delete(id); droppedHardware++; }
+  }
+  console.log(`Dropped ${droppedHardware} hardware "Design Engineer" jobs after reading their descriptions`);
 
   const list = [...jobs.values()]
     .sort((a, b) => (b.posted_at || b.first_seen).localeCompare(a.posted_at || a.first_seen));
