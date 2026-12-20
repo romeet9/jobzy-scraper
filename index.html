@@ -371,11 +371,12 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 </cds-modal>
 <div id="toasts" aria-live="polite"></div>
 <style>
-.facts-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px 24px;margin:0 0 24px;padding:16px;background:var(--cds-layer-02,var(--cds-layer-01))}
-.facts-m div{display:flex;flex-direction:column;gap:4px}
+.facts-m{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 24px;padding:16px;background:var(--cds-layer-02,var(--cds-layer-01))}
+.facts-m > div{display:flex;flex-direction:column;gap:4px;flex:0 1 auto;max-width:100%}
+.facts-m .quote{flex-basis:100%;margin-top:-4px;padding-top:12px;border-top:1px solid var(--cds-border-subtle-01)}
+.facts-m .quote dd{color:var(--cds-text-secondary)}
 .facts-m dt{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
 .facts-m dd{margin:0;font-size:14px;line-height:20px}
-.facts-m .wide{grid-column:1/-1}
 .jd{font-size:16px;line-height:24px;max-width:72ch;color:var(--cds-text-primary)}
 .jd h3{font-size:20px;line-height:28px;font-weight:400;margin:32px 0 8px}
 .jd h4{font-size:16px;line-height:24px;font-weight:600;margin:24px 0 8px}
@@ -681,11 +682,14 @@ async function openJob(j) {
   $('m-title').textContent = j.title;
   $('m-tags').innerHTML = c.tags;
   const p = places(j);
+  // One row like the job cards; the experience line quoted from the posting goes underneath, full width.
+  const quote = j.exp && !j.exp.estimated && !j.experience && j.exp.text && !/^\d+\+? years?$/i.test(j.exp.text) ? j.exp.text : '';
   const facts = [
-    ['Experience', c.exp + (j.exp && !j.exp.estimated && !j.experience && j.exp.text && !/^\d+\+? years?$/i.test(j.exp.text) ? `<div class="muted">“${esc(j.exp.text)}”</div>` : '')],
+    ['Experience', c.exp],
+    ['Location', p.length ? esc(p.join(' · ')) : '<span class="muted">Not listed</span>'],
     ['Salary', c.sal], ['Posted', c.when],
     ...(j.visa ? [['Visa', esc(j.visa)]] : []),
-    ['Location', p.length ? esc(p.join(' · ')) : '<span class="muted">Not listed</span>', 'wide'],
+    ...(quote ? [['From the posting', `“${esc(quote)}”`, 'quote']] : []),
   ];
   $('m-facts').innerHTML = facts.map(([k, v, cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const apply = $('m-apply');
