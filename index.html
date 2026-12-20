@@ -377,7 +377,11 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 .facts-m .quote dd{color:var(--cds-text-secondary)}
 .facts-m dt{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
 .facts-m dd{margin:0;font-size:14px;line-height:20px}
-.jd{font-size:16px;line-height:24px;max-width:72ch;color:var(--cds-text-primary)}
+.jd{font-size:16px;line-height:24px;color:var(--cds-text-primary)}
+/* Scraped descriptions often carry empty paragraphs and stray line breaks: drop them so spacing stays even. */
+.jd p:empty,.jd p:has(> br:only-child),.jd div:empty{display:none}
+.jd > br,.jd p + br,.jd br + br{display:none}
+.jd p:has(> strong:only-child),.jd p:has(> b:only-child){margin:24px 0 8px}
 .jd h3{font-size:20px;line-height:28px;font-weight:400;margin:32px 0 8px}
 .jd h4{font-size:16px;line-height:24px;font-weight:600;margin:24px 0 8px}
 .jd p{margin:0 0 16px}
@@ -388,7 +392,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 .jd > :first-child{margin-top:0}
 #m-tags{margin-bottom:16px}
 </style>
-<cds-modal id="jd" size="lg" has-scrolling-content aria-label="Job description">
+<cds-modal id="jd" size="md" has-scrolling-content aria-label="Job description">
   <cds-modal-header>
     <cds-modal-close-button></cds-modal-close-button>
     <cds-modal-label id="m-co"></cds-modal-label>
@@ -676,6 +680,24 @@ function safeHtml(html) {
   return doc.body.firstChild.innerHTML;
 }
 
+// Scraped descriptions carry stray spaces, &nbsp; and empty paragraphs between blocks; remove them so spacing is even.
+function tidyJd(root) {
+  const blank = (t) => !t.replace(/[\s\u00a0\u200b]+/g, '');
+  const walk = (el) => {
+    for (const n of [...el.childNodes]) {
+      if (n.nodeType === 3) { if (el === root && blank(n.textContent)) n.remove(); continue; }   // keep spaces between words inside blocks
+      if (n.nodeType !== 1) { n.remove(); continue; }
+      if (/^(P|DIV|SPAN|LI|H\d|STRONG|B|EM|I)$/.test(n.tagName) && blank(n.textContent) && !n.querySelector('img,svg,video,iframe')) { n.remove(); continue; }
+      if (/^(DIV|SECTION|ARTICLE)$/.test(n.tagName)) walk(n);
+    }
+  };
+  walk(root);
+  // Line breaks at the edges of a block only add space.
+  root.querySelectorAll('p,li,div').forEach((b) => {
+    while (b.firstChild && (b.firstChild.nodeName === 'BR' || (b.firstChild.nodeType === 3 && blank(b.firstChild.textContent)))) b.firstChild.remove();
+    while (b.lastChild && (b.lastChild.nodeName === 'BR' || (b.lastChild.nodeType === 3 && blank(b.lastChild.textContent)))) b.lastChild.remove();
+  });
+}
 async function openJob(j) {
   const c = bits(j);
   $('m-co').textContent = j.company + (stage(j.company_stage) ? ' · ' + stage(j.company_stage) : '');
@@ -703,6 +725,7 @@ async function openJob(j) {
     if (!res.ok) throw new Error(res.status);
     const { html } = await res.json();
     $('m-jd').innerHTML = safeHtml(html) || missing;
+    tidyJd($('m-jd'));
   } catch { $('m-jd').innerHTML = missing; }
 }
 
