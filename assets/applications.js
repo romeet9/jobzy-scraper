@@ -83,7 +83,7 @@
       store.set('jobzy.apps.repo', repo); store.set('jobzy.apps.token', token);
       $('appsToken').value = '';
       toast('success', 'Connected', `Jobzy can now read and update ${repo}`);
-      showConnect(false); await loadBoard(); window.Jobzy?.rerender?.();
+      showConnect(false); await loadBoard(); window.Jobzy?.rerender?.(); window.dispatchEvent(new Event('jobzy-apps-connected'));
     } catch (e) {
       conn.token = '';
       if (e.status === 404) connectError(`Can't find ${repo}`, 'Either the repository doesn\'t exist yet, or the token wasn\'t given access to it. Create the private repository first, then make the token with "Only select repositories" → this repository.');
@@ -94,7 +94,7 @@
   }
   function disconnect() {
     store.set('jobzy.apps.token', null); conn.token = ''; index = [];
-    showConnect(true); renderBoard(); window.Jobzy?.rerender?.();
+    showConnect(true); renderBoard(); window.Jobzy?.rerender?.(); window.dispatchEvent(new Event('jobzy-apps-connected'));
     toast('info', 'Disconnected', 'The token was removed from this browser. You can also delete it on GitHub.');
   }
 
@@ -288,6 +288,8 @@
   // Public: used by the Jobs view and the router.
   window.JobzyApps = {
     connected,
+    // Shared with Azyaz (assets/azyaz.js): the same private repository and token.
+    repo: () => conn.repo, gh, getFile, updateFile,
     statusOf: (jobId) => { const it = index.find((x) => x.id === fileId(jobId)); return it ? statusLabel(it.status) : null; },
     show: () => { if (connected() && !index.length) loadBoard(); },
     load: loadBoard,

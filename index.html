@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="assets/carbon.css?v=fc867f7e">
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
-<script defer src="assets/applications.js?v=edea985d"></script>
+<script defer src="assets/applications.js?v=az1"></script>
+<script defer src="assets/azyaz.js?v=az1"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -29,6 +30,50 @@ body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);fon
 .tags cds-tag{margin:0}
 .meta{margin-left:auto;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary);white-space:nowrap}
 cds-header-global-action svg{fill:var(--cds-icon-primary)}
+/* ---------- Azyaz sidebar (right). Desktop: content shifts left to make room. Phone: covers the screen. ---------- */
+body{--az-w:0px}
+@media(min-width:1057px){
+  body.az-open{--az-w:400px}
+  body.az-open .app,body.az-open .apps{right:var(--az-w)}
+}
+#azToggle[aria-expanded="true"]{background:var(--cds-background-selected)}
+.az{position:fixed;top:48px;right:0;bottom:0;width:400px;z-index:7600;display:flex;flex-direction:column;background:var(--cds-layer-01);border-left:1px solid var(--cds-border-subtle-01)}
+.az[hidden]{display:none}
+.az-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;min-height:64px;border-bottom:1px solid var(--cds-border-subtle-01)}
+.az-head-text{flex:1;min-width:0}
+.az-title{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;line-height:22px;font-weight:600;color:var(--cds-text-primary)}
+.az-title svg{fill:var(--cds-icon-interactive,#0f62fe)}
+.az-sub{margin:2px 0 0;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
+.az-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:20px}
+.az-msg{display:flex;flex-direction:column;gap:4px;min-width:0}
+.az-me{align-items:flex-end}
+.az-bubble{max-width:88%;padding:8px 12px;background:var(--cds-layer-accent-01);color:var(--cds-text-primary);font-size:14px;line-height:20px;letter-spacing:.16px;overflow-wrap:anywhere}
+.az-jobs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:88%}
+.az-jobs cds-tag{margin:0;max-inline-size:100%}
+.az-name{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.az-text{font-size:14px;line-height:20px;letter-spacing:.16px;color:var(--cds-text-primary);overflow-wrap:anywhere}
+.az-text p{margin:0 0 8px}.az-text p:last-child,.az-text ul:last-child,.az-text ol:last-child{margin-bottom:0}
+.az-text ul,.az-text ol{margin:0 0 8px;padding-left:20px}.az-text ul{list-style:disc}.az-text ol{list-style:decimal}
+.az-text li{margin:0 0 4px}
+.az-text a{color:var(--cds-link-primary)}
+.az-text code{font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--cds-layer-accent-01);padding:0 4px}
+.az-err .az-text{color:var(--cds-text-error)}
+.az-time{font-size:12px;line-height:16px;color:var(--cds-text-helper)}
+.az-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 0}
+.az-empty-title{margin:0;font-size:20px;line-height:28px;font-weight:400;color:var(--cds-text-primary)}
+.az-empty-sub{margin:0 0 8px;font-size:14px;line-height:20px;color:var(--cds-text-secondary)}
+.az-suggest{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%}
+.az-suggest cds-button{max-width:none;width:100%}
+.az-compose{padding:12px 16px 16px;border-top:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01)}
+.az-compose[hidden]{display:none}
+.az-attach{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.az-attach[hidden]{display:none}
+.az-attach cds-dismissible-tag{margin:0;max-inline-size:100%}
+.az-row{display:flex;align-items:flex-end;gap:8px}
+.az-row cds-textarea{flex:1;min-width:0}
+.az-hint{margin:6px 0 0;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
+.az-toast{position:fixed;right:16px;top:64px;z-index:9500}
+@media(max-width:1056px){ .az{left:0;width:auto;z-index:8500;border-left:0} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:1056px){.meta .when,.meta cds-tag{display:none}}
 </style>
@@ -51,6 +96,9 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
     <span class="when" id="updated">Loading the latest scan…</span>
     <cds-tag size="sm" type="gray" id="status">Loading</cds-tag>
   </div>
+  <cds-header-global-action id="azToggle" aria-label="Azyaz, your job search assistant" tooltip-text="Azyaz" tooltip-alignment="right" aria-controls="azyaz" aria-expanded="false">
+    <svg slot="icon" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 5l2.6 8.4L24 16l-8.4 2.6L13 27l-2.6-8.4L2 16l8.4-2.6z"/><path d="M25 2l1.3 3.7L30 7l-3.7 1.3L25 12l-1.3-3.7L20 7l3.7-1.3z"/></svg>
+  </cds-header-global-action>
   <cds-header-global-action id="theme" aria-label="Switch to dark theme" tooltip-text="Switch to dark theme" tooltip-alignment="right">
     <svg slot="icon" id="themeIcon" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"></svg>
   </cds-header-global-action>
@@ -60,7 +108,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <style>
   .app{position:fixed;top:48px;left:0;right:0;bottom:0}
   .side{display:flex;flex-direction:column;background:var(--cds-layer-01);min-height:0;
-    position:fixed;z-index:8001;left:50%;bottom:calc(24px + 64px + 8px);width:min(880px,calc(100vw - 48px));max-height:min(calc(100dvh - 48px - 120px),760px);
+    position:fixed;z-index:8001;left:calc((100vw - var(--az-w,0px)) / 2);bottom:calc(24px + 64px + 8px);width:min(880px,calc(100vw - var(--az-w,0px) - 48px));max-height:min(calc(100dvh - 48px - 120px),760px);
     border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow);
     transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:transform .15s cubic-bezier(.2,0,.38,.9),opacity .15s,visibility 0s linear .15s}
   .side.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .15s cubic-bezier(0,0,.38,.9),opacity .15s}
@@ -187,6 +235,8 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .est{font-weight:400;color:var(--cds-text-helper)}
   .summary{margin:16px 0 0;font-size:14px;line-height:20px;color:var(--cds-text-secondary);max-width:90ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .post-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px}
+  .post-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+  .post-actions .az-send svg{fill:currentColor}
   .more{all:unset;cursor:pointer;color:var(--cds-link-primary);font-size:14px;line-height:20px}
   .more:hover{text-decoration:underline}
   .post-foot cds-button svg{fill:currentColor}
@@ -195,7 +245,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   #empty{margin-top:24px}
   /* Bottom of the viewport: progressive blur + fade behind the dock, so cards soften as they scroll under it.
      Stacked layers each blur more and cover less height, which makes the blur ramp up smoothly. */
-  .edge-fade{position:fixed;left:0;right:var(--sbw,0px);bottom:0;height:var(--fade-h,144px);z-index:6999;pointer-events:none}
+  .edge-fade{position:fixed;left:0;right:calc(var(--az-w,0px) + var(--sbw,0px));bottom:0;height:var(--fade-h,144px);z-index:6999;pointer-events:none}
   .edge-fade > i{position:absolute;inset:0;display:block}
   .edge-fade > i:nth-child(1){backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);mask-image:linear-gradient(to top,#000 0%,#000 55%,transparent 100%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 55%,transparent 100%)}
   .edge-fade > i:nth-child(2){backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);mask-image:linear-gradient(to top,#000 0%,#000 35%,transparent 75%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 35%,transparent 75%)}
@@ -203,7 +253,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .edge-fade::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--cds-background) 0%,color-mix(in srgb,var(--cds-background) 70%,transparent) 35%,transparent 100%)}
   @media (prefers-reduced-transparency:reduce){.edge-fade > i{display:none}}
   /* Floating dock: search + Filters, centred at the bottom of the screen */
-  .bottombar{position:fixed;z-index:8002;left:50%;bottom:24px;transform:translateX(-50%);width:min(640px,calc(100vw - 48px));
+  .bottombar{position:fixed;z-index:8002;left:calc((100vw - var(--az-w,0px)) / 2);bottom:24px;transform:translateX(-50%);width:min(640px,calc(100vw - var(--az-w,0px) - 48px));
     display:flex;align-items:center;gap:8px;padding:8px;background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow)}
   .bottombar cds-search{flex:1}
   .bottombar cds-button{flex:none}
@@ -277,6 +327,8 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
     .title{font-size:18px;line-height:26px}
     .facts{gap:12px 24px}
     .post-foot{flex-direction:column;align-items:stretch}
+    .post-actions{justify-content:stretch}
+    .post-actions > *{flex:1 1 auto}
     .post-foot cds-button{width:100%;max-width:none}
     .more{align-self:flex-start}
   }
@@ -409,6 +461,28 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 .jd > :first-child{margin-top:0}
 #m-tags{margin-bottom:16px}
 </style>
+<aside class="az" id="azyaz" aria-label="Azyaz" hidden>
+  <div class="az-head">
+    <div class="az-head-text">
+      <h2 class="az-title"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 5l2.6 8.4L24 16l-8.4 2.6L13 27l-2.6-8.4L2 16l8.4-2.6z"/><path d="M25 2l1.3 3.7L30 7l-3.7 1.3L25 12l-1.3-3.7L20 7l3.7-1.3z"/></svg>Azyaz</h2>
+      <p class="az-sub">Your job search assistant · replies in about a minute</p>
+    </div>
+    <cds-button kind="ghost" size="sm" id="azNew" hidden>New chat</cds-button>
+    <cds-icon-button kind="ghost" size="md" id="azClose" align="bottom-end">
+      <svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M17.4141 16L24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"/></svg>
+      <span slot="tooltip-content">Close Azyaz</span>
+    </cds-icon-button>
+  </div>
+  <div class="az-msgs" id="azMsgs" aria-live="polite"></div>
+  <div class="az-compose" id="azCompose" hidden>
+    <div class="az-attach" id="azAttach" aria-label="Jobs attached to your next message" hidden></div>
+    <div class="az-row">
+      <cds-textarea id="azInput" rows="2" label="" hide-label placeholder="Ask Azyaz about jobs or your applications" aria-label="Message Azyaz"></cds-textarea>
+      <cds-button kind="primary" size="lg" id="azSend">Send</cds-button>
+    </div>
+    <p class="az-hint" id="azHint">Enter to send · Shift+Enter for a new line</p>
+  </div>
+</aside>
 <cds-modal id="jd" size="md" has-scrolling-content aria-label="Job description">
   <cds-modal-header>
     <cds-modal-close-button></cds-modal-close-button>
@@ -421,7 +495,8 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
     <div class="jd" id="m-jd"></div>
   </cds-modal-body>
   <cds-modal-footer>
-    <cds-modal-footer-button kind="secondary" data-modal-close>Close</cds-modal-footer-button>
+    <cds-modal-footer-button kind="ghost" data-modal-close>Close</cds-modal-footer-button>
+    <cds-modal-footer-button kind="secondary" id="m-azyaz">Send to Azyaz</cds-modal-footer-button>
     <cds-modal-footer-button kind="primary" id="m-apply" target="_blank">Apply on company site</cds-modal-footer-button>
   </cds-modal-footer>
 </cds-modal>
@@ -434,6 +509,7 @@ const ROLE_TAG = { 'Product Designer': 'blue', 'Interaction Designer': 'purple',
 const ROLE_LABEL = { '': 'All roles', 'Product Designer': 'Product designer', 'Interaction Designer': 'Interaction designer', 'Design Engineer': 'Design engineer' };
 const OURS = ['Y Combinator', 'a16z', 'Sequoia', 'Lightspeed', 'Kleiner Perkins', 'Bessemer', 'General Catalyst', 'Accel'];
 const EXP_LABEL = { 0: 'Under 1 year', 1: '1 year', 10: '10+ years' };
+const SPARK = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 5l2.6 8.4L24 16l-8.4 2.6L13 27l-2.6-8.4L2 16l8.4-2.6z"/><path d="M25 2l1.3 3.7L30 7l-3.7 1.3L25 12l-1.3-3.7L20 7l3.7-1.3z"/></svg>';
 const LAUNCH = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M26,28H6a2.0027,2.0027,0,0,1-2-2V6A2.0027,2.0027,0,0,1,6,4H16V6H6V26H26V16h2V26A2.0027,2.0027,0,0,1,26,28Z"/><path d="M20 2L20 4 26.586 4 18 12.586 19.414 14 28 5.414 28 12 30 12 30 2 20 2z"/></svg>';
 const ICONS = {
   dark: '<path d="M13.5025,5.4136A15.0755,15.0755,0,0,0,25.096,23.6082a11.1134,11.1134,0,0,1-7.9749,3.3893c-.1385,0-.2782.0051-.4178,0A11.0944,11.0944,0,0,1,13.5025,5.4136M14.98,3a1.0024,1.0024,0,0,0-.1746.0156A13.0959,13.0959,0,0,0,16.63,28.9973c.1641.006.3282,0,.4909,0a13.0724,13.0724,0,0,0,10.702-5.5556,1.0094,1.0094,0,0,0-.7833-1.5644A13.08,13.08,0,0,1,15.8892,4.38,1.0149,1.0149,0,0,0,14.98,3Z"/>',
@@ -639,13 +715,16 @@ function render() {
       ${j.summary ? `<p class="summary">${esc(j.summary)}</p>` : ''}
       <div class="post-foot">
         <button class="more" data-i="${n}">${j.jd ? 'Read full job description' : 'View job details'} →</button>
+        <div class="post-actions">
         ${(() => {
           const A = window.JobzyApps; if (!A?.connected()) return '';
           const st = A.statusOf(j.id);
           return st ? `<cds-tag size="md" type="blue" class="inapps">In Applications: ${esc(st)}</cds-tag>`
             : `<cds-button size="md" kind="ghost" class="draft-btn inapps" data-draft="${esc(j.id)}">Draft answers</cds-button>`;
         })()}
+        <cds-button size="md" kind="ghost" class="az-send" data-az="${n}">Send to Azyaz${SPARK}</cds-button>
         ${c.link ? `<cds-button size="md" kind="tertiary" href="${esc(c.link)}" target="_blank">Apply${LAUNCH}</cds-button>` : ''}
+        </div>
       </div>
     </cds-tile>`;
   }).join('');
@@ -716,6 +795,7 @@ function tidyJd(root) {
   });
 }
 async function openJob(j) {
+  modalJob = j;
   const c = bits(j);
   $('m-co').textContent = j.company + (stage(j.company_stage) ? ' · ' + stage(j.company_stage) : '');
   $('m-title').textContent = j.title;
@@ -745,6 +825,22 @@ async function openJob(j) {
     tidyJd($('m-jd'));
   } catch { $('m-jd').innerHTML = missing; }
 }
+
+// Send to Azyaz: from a job card, or from the job pop-up.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.az-send');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  window.JobzyAzyaz?.attach(state.list[Number(b.dataset.az)]);
+}, true);
+let modalJob = null;
+$('m-azyaz').addEventListener('click', () => { const j = modalJob; $('jd').open = false; window.JobzyAzyaz?.attach(j); });
+window.JobzyJobs = {
+  open(id) {
+    const j = (state.data?.jobs || []).find((x) => x.id === id);
+    if (j) openJob(j);
+  },
+};
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-i]');
