@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%230f62fe%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-family=%27sans-serif%27 font-size=%2720%27 font-weight=%27600%27 fill=%27white%27 text-anchor=%27middle%27%3EJ%3C/text%3E%3C/svg%3E">
+<title>Jobzy · Design jobs at venture-backed startups</title>
+<meta name="description" content="Product, interaction and design-engineer roles at companies backed by YC, a16z, Sequoia, Lightspeed, Kleiner Perkins, Bessemer, General Catalyst and Accel. Updated daily.">
+<script>
+// Theme before first paint (same keys as classic Jobzy): saved choice, otherwise the device setting.
+(() => { let t = null; try { t = localStorage.getItem('jobzy.theme'); } catch {}
+  const C = { light: 'cds--white', dark: 'cds--g100', sage: 'cds--g100 jz-sage', twilight: 'cds--g100 jz-twilight' };
+  const dark = C[t] ? C[t].startsWith('cds--g100') : !t && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = t || (dark ? 'dark' : 'light');
+  document.addEventListener('DOMContentLoaded', () => { document.body.className = C[t] || (t ? 'cds--white jz-' + t : dark ? 'cds--g100' : 'cds--white'); });
+})();
+</script>
+</head>
+<body class="cds--white">
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

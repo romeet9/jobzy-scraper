@@ -864,6 +864,9 @@ async function load(day) {
     $('notice').hidden = true;
     summary();
     render();
+    // A job handed over from the React preview's "Send to Azyaz" (next/): open Azyaz with it attached.
+    const ask = store.get('jobzy.azyaz.ask');
+    if (ask) { try { localStorage.removeItem('jobzy.azyaz.ask'); } catch {} const j = state.data.jobs.find((x) => x.id === ask); if (j) setTimeout(() => window.JobzyAzyaz?.attach(j), 300); }
   } catch {
     $('posts').innerHTML = '';
     $('notice').hidden = false;
