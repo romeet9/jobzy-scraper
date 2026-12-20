@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="assets/carbon.css?v=fc867f7e">
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
-<script defer src="assets/applications.js?v=t2"></script>
-<script defer src="assets/azyaz.js?v=az8"></script>
+<script defer src="assets/applications.js?v=t3"></script>
+<script defer src="assets/azyaz.js?v=az9"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -414,6 +414,11 @@ body.az-resizing *{pointer-events:none}
 .atable .c-del{width:48px;padding:0 8px 0 0;text-align:right}
 .atable .c-del svg{fill:var(--cds-icon-secondary)}
 .atable tr.sel td{background:var(--cds-layer-selected-01)}
+.ai-intro{margin:0 0 24px;font-size:14px;line-height:20px;letter-spacing:.16px;color:var(--cds-text-secondary)}
+.ai-fields{display:grid;gap:24px;margin-top:24px}
+.ai-fields [hidden]{display:none}
+#aiMsg:not(:empty){margin-top:16px}
+#aiMsg cds-inline-notification{max-width:none;inline-size:100%}
 .del-body{margin:0;font-size:14px;line-height:20px;letter-spacing:.16px}
 .atable{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;letter-spacing:.16px}
 .atable thead th{position:sticky;top:0;z-index:1;text-align:left;font-weight:600;padding:12px 16px;background:var(--cds-layer-accent-01);color:var(--cds-text-primary);white-space:nowrap}
@@ -528,6 +533,32 @@ body.az-resizing *{pointer-events:none}
     <cds-modal-footer-button kind="danger" id="delConfirm">Delete</cds-modal-footer-button>
   </cds-modal-footer>
 </cds-modal>
+<cds-modal id="aiModal" size="sm" has-scrolling-content aria-label="AI settings">
+  <cds-modal-header>
+    <cds-modal-close-button></cds-modal-close-button>
+    <cds-modal-label>Azyaz and drafting</cds-modal-label>
+    <cds-modal-heading>AI settings</cds-modal-heading>
+  </cds-modal-header>
+  <cds-modal-body>
+    <p class="ai-intro">Choose what runs Azyaz's replies and the drafted answers. It applies from the next run.</p>
+    <cds-radio-button-group id="aiProvider" legend-text="Run Claude with" orientation="vertical" name="aiProvider" value="subscription">
+      <cds-radio-button value="subscription" label-text="My Claude subscription (the token saved in GitHub)"></cds-radio-button>
+      <cds-radio-button value="api_key" label-text="My Anthropic API key (billed per use)"></cds-radio-button>
+      <cds-radio-button value="custom" label-text="Custom endpoint and key (Anthropic-compatible API)"></cds-radio-button>
+    </cds-radio-button-group>
+    <div class="ai-fields" id="aiFields" hidden>
+      <cds-text-input id="aiBaseUrl" label="Base URL" placeholder="https://gateway.example.com" helper-text="Must speak the Anthropic Messages API, for example an AI gateway or proxy." hidden></cds-text-input>
+      <cds-password-input id="aiKey" label="API key" autocomplete="off" show-password-visibility-toggle helper-text="Encrypted in this browser and saved as a GitHub secret. Jobzy never stores it."></cds-password-input>
+      <cds-text-input id="aiModel" label="Model (optional)" placeholder="claude-sonnet-5-5" helper-text="Leave blank to use Claude Code's default."></cds-text-input>
+    </div>
+    <div id="aiMsg" aria-live="polite"></div>
+  </cds-modal-body>
+  <cds-modal-footer>
+    <cds-modal-footer-button kind="danger--ghost" id="aiRemove" hidden>Remove saved key</cds-modal-footer-button>
+    <cds-modal-footer-button kind="secondary" id="aiCancel">Cancel</cds-modal-footer-button>
+    <cds-modal-footer-button kind="primary" id="aiSave">Save</cds-modal-footer-button>
+  </cds-modal-footer>
+</cds-modal>
 <div id="toasts" aria-live="polite"></div>
 <style>
 .facts-m{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 24px;padding:16px;background:var(--cds-layer-02,var(--cds-layer-01))}
@@ -560,6 +591,10 @@ body.az-resizing *{pointer-events:none}
       <p class="az-sub">Job search assistant · replies in about a minute</p>
     </div>
     <cds-button kind="ghost" size="md" id="azUsageLink" href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" title="Opens your Claude usage limits on claude.ai" aria-label="Claude usage"><span class="az-ul-text">Claude usage</span><svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M26,28H6a2.0027,2.0027,0,0,1-2-2V6A2.0027,2.0027,0,0,1,6,4H16V6H6V26H26V16h2V26A2.0027,2.0027,0,0,1,26,28Z"/><path d="M20 2 20 4 26.586 4 18 12.586 19.414 14 28 5.414 28 12 30 12 30 2 20 2z"/></svg></cds-button>
+    <cds-icon-button kind="ghost" size="md" id="azSettings" align="bottom">
+      <svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M27,16.76c0-.25,0-.5,0-.76s0-.51,0-.77l1.92-1.68A2,2,0,0,0,29.3,11L26.94,7a2,2,0,0,0-1.73-1,2,2,0,0,0-.64.1l-2.43.82a11.35,11.35,0,0,0-1.31-.75l-.51-2.52a2,2,0,0,0-2-1.61H13.64a2,2,0,0,0-2,1.61l-.51,2.52a11.48,11.48,0,0,0-1.32.75L7.43,6.06A2,2,0,0,0,6.79,6,2,2,0,0,0,5.06,7L2.7,11a2,2,0,0,0,.41,2.51L5,15.24c0,.25,0,.5,0,.76s0,.51,0,.77L3.11,18.45A2,2,0,0,0,2.7,21L5.06,25a2,2,0,0,0,1.73,1,2,2,0,0,0,.64-.1l2.43-.82a11.35,11.35,0,0,0,1.31.75l.51,2.52a2,2,0,0,0,2,1.61h4.72a2,2,0,0,0,2-1.61l.51-2.52a11.48,11.48,0,0,0,1.32-.75l2.42.82a2,2,0,0,0,.64.1,2,2,0,0,0,1.73-1L29.3,21a2,2,0,0,0-.41-2.51ZM25.21,24l-3.43-1.16a8.86,8.86,0,0,1-2.71,1.57L18.36,28H13.64l-.71-3.55a9.36,9.36,0,0,1-2.7-1.57L6.79,24,4.43,20l2.72-2.4a8.9,8.9,0,0,1,0-3.13L4.43,12,6.79,8l3.43,1.16a8.86,8.86,0,0,1,2.71-1.57L13.64,4h4.72l.71,3.55a9.36,9.36,0,0,1,2.7,1.57L25.21,8,27.57,12l-2.72,2.4a8.9,8.9,0,0,1,0,3.13L27.57,20Z"/><path d="M16,22a6,6,0,1,1,6-6A5.94,5.94,0,0,1,16,22Zm0-10a3.91,3.91,0,0,0-4,4,3.91,3.91,0,0,0,4,4,3.91,3.91,0,0,0,4-4A3.91,3.91,0,0,0,16,12Z"/></svg>
+      <span slot="tooltip-content">AI settings</span>
+    </cds-icon-button>
     <cds-icon-button kind="ghost" size="md" id="azNew" align="bottom" hidden>
       <svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M17 15 17 8 15 8 15 15 8 15 8 17 15 17 15 24 17 24 17 17 24 17 24 15z"/></svg>
       <span slot="tooltip-content">New chat</span>

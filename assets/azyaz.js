@@ -186,6 +186,70 @@
   }
   function renderAll() { renderMessages(); renderAttach(); renderCompose(); }
 
+  // ---------- AI settings: subscription, Anthropic API key, or a custom endpoint ----------
+  // Non-secret choices go to ai.json in the private repository. The key is encrypted here with the
+  // repository's public key (libsodium sealed box) and saved as the Actions secret JOBZY_API_KEY.
+  const AI = 'ai.json', SECRET = 'JOBZY_API_KEY';
+  let aiHasKey = false;
+  const aiMsg = (kind, title, sub) => { $('aiMsg').innerHTML = title ? `<cds-inline-notification kind="${kind}" low-contrast hide-close-button title="${esc(title)}" subtitle="${esc(sub || '')}"></cds-inline-notification>` : ''; };
+  function aiShowFields() {
+    const v = $('aiProvider').value;
+    $('aiFields').hidden = v === 'subscription';
+    $('aiBaseUrl').hidden = v !== 'custom';
+    $('aiKey').setAttribute('placeholder', aiHasKey ? 'A key is saved. Paste a new one to replace it.' : 'Paste your key');
+    $('aiRemove').hidden = !aiHasKey;
+  }
+  async function openAi() {
+    if (!connected()) { toast('info', 'Connect GitHub first', 'Open Applications and connect your private repository.'); return; }
+    aiMsg(); $('aiKey').value = '';
+    let cfg = {};
+    try { cfg = (await apps().getFile(AI)).json || {}; } catch { /* not set yet: subscription */ }
+    try { await apps().gh(`actions/secrets/${SECRET}`); aiHasKey = true; }
+    catch (e) { aiHasKey = false; if (e.status === 403) aiMsg('warning', 'Your GitHub token can\'t see secrets', 'To save a key, give the token "Secrets: Read and write" on your private repository.'); }
+    $('aiProvider').value = cfg.provider || 'subscription';
+    $('aiProvider').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === $('aiProvider').value; });
+    $('aiBaseUrl').value = cfg.base_url || ''; $('aiModel').value = cfg.model || '';
+    aiShowFields();
+    $('aiModal').open = true;
+  }
+  let sealLoaded = null;
+  const loadSeal = () => sealLoaded || (sealLoaded = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/vendor/sealedbox.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.append(sc); }));
+  async function saveSecret(value) {
+    await loadSeal();
+    const pk = await apps().gh('actions/secrets/public-key');
+    const raw = Uint8Array.from(atob(pk.key), (c) => c.charCodeAt(0));
+    const sealed = window.sealedBox(new TextEncoder().encode(value), raw);
+    let bin = ''; sealed.forEach((b) => { bin += String.fromCharCode(b); });
+    await apps().gh(`actions/secrets/${SECRET}`, { method: 'PUT', body: JSON.stringify({ encrypted_value: btoa(bin), key_id: pk.key_id }) });
+  }
+  async function saveAi() {
+    const provider = $('aiProvider').value;
+    const key = ($('aiKey').value || '').trim();
+    const base = ($('aiBaseUrl').value || '').trim().replace(/\/+$/, '');
+    const model = ($('aiModel').value || '').trim();
+    if (provider !== 'subscription' && !key && !aiHasKey) { aiMsg('error', 'Add an API key', 'Paste the key this option should use.'); return; }
+    if (provider === 'custom' && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(base)) { aiMsg('error', 'Check the base URL', 'Use a full https:// address.'); return; }
+    if (model && !/^[\w.:@\/-]{2,100}$/.test(model)) { aiMsg('error', 'Check the model name', 'Letters, numbers, dots, dashes and colons only.'); return; }
+    const btn = $('aiSave'); btn.disabled = true;
+    try {
+      if (key) { await saveSecret(key); aiHasKey = true; $('aiKey').value = ''; }
+      await apps().updateFile(AI, () => ({ provider, base_url: provider === 'custom' ? base : '', model: provider === 'subscription' ? '' : model, updated_at: new Date().toISOString() }), 'AI settings');
+      $('aiModal').open = false;
+      toast('success', 'AI settings saved', provider === 'subscription' ? 'Azyaz and drafting use your Claude subscription.' : `Azyaz and drafting use your ${provider === 'custom' ? 'custom endpoint' : 'API key'} from the next run.`);
+    } catch (e) {
+      aiMsg('error', "Couldn't save", e.status === 403 || e.status === 404 ? 'Your GitHub token needs "Secrets: Read and write" (for the key) and "Contents: Read and write".' : "GitHub didn't respond. Try again in a moment.");
+    } finally { btn.disabled = false; }
+  }
+  async function removeKey() {
+    try {
+      await apps().gh(`actions/secrets/${SECRET}`, { method: 'DELETE' });
+      aiHasKey = false;
+      await apps().updateFile(AI, (c) => ({ ...(c || {}), provider: 'subscription', base_url: '', model: '', updated_at: new Date().toISOString() }), 'AI settings: back to the subscription');
+      $('aiProvider').value = 'subscription'; $('aiProvider').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === 'subscription'; });
+      aiShowFields(); aiMsg('success', 'Key removed', 'Back on your Claude subscription.');
+    } catch (e) { aiMsg('error', "Couldn't remove the key", e.status === 403 ? 'Your GitHub token needs "Secrets: Read and write".' : "GitHub didn't respond. Try again in a moment."); }
+  }
+
   // ---------- GitHub ----------
   async function load() {
     if (!connected()) { renderAll(); return; }
@@ -430,6 +494,11 @@
     $('azToggle').addEventListener('click', () => (isOpen() ? close() : open()));
     $('azClose').addEventListener('click', () => { close(); $('azToggle').focus(); });
     $('azNew').addEventListener('click', newChat);
+    $('azSettings').addEventListener('click', openAi);
+    $('aiProvider').addEventListener('cds-radio-button-group-changed', aiShowFields);
+    $('aiSave').addEventListener('click', saveAi);
+    $('aiCancel').addEventListener('click', () => { $('aiModal').open = false; });
+    $('aiRemove').addEventListener('click', removeKey);
     $('azSend').addEventListener('click', () => (thread.pending ? stop() : send()));
     setWidth(width, false); wireResizer(); styleInput();
     $('azInput').addEventListener('input', grow);

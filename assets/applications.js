@@ -42,7 +42,8 @@
       headers: { Authorization: `Bearer ${conn.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
     });
     if (!res.ok) { const e = new Error(`GitHub ${res.status}`); e.status = res.status; throw e; }
-    return res.status === 204 ? null : res.json();
+    const text = res.status === 204 ? '' : await res.text(); // some answers (a saved secret: 201) have no body
+    return text ? JSON.parse(text) : null;
   }
   async function getFile(path) {
     const r = await gh(`contents/${path}?ref=main&t=${Date.now()}`);
