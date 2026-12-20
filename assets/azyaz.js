@@ -7,7 +7,7 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
   const THREAD = 'chat/thread.json';
-  const POLL_MS = 5000, GIVE_UP_MS = 8 * 60 * 1000, MAX_ATTACH = 5, JD_CHARS = 15000;
+  const POLL_MS = 3000, GIVE_UP_MS = 8 * 60 * 1000, MAX_ATTACH = 5, JD_CHARS = 15000;
   const SUGGESTIONS = [
     'Which roles fit my 1.5 years of experience?',
     'Any new design engineer roles in London?',
@@ -22,7 +22,17 @@
 
   const AVATAR = (size) => `<span class="az-avatar${size ? ' ' + size : ''}" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M16,31c-1.6543,0-3-1.3457-3-3,0-1.3037.8359-2.416,2-2.8291v-4.6104c-.1479-.0859-.2876-.1914-.4141-.3184l-.7012-.7012-3.1738,3.1748c.1855.3896.2891.8252.2891,1.2842,0,1.6543-1.3457,3-3,3s-3-1.3457-3-3,1.3457-3,3-3c.4658,0,.9072.1064,1.3008.2969l3.1694-3.1699-.7129-.7129c-.1265-.126-.2324-.2656-.3179-.4141h-4.6108c-.4126,1.1641-1.5249,2-2.8286,2-1.6543,0-3-1.3457-3-3s1.3457-3,3-3c1.3037,0,2.416.8359,2.8286,2h4.6104c.0859-.1479.1919-.2876.3184-.4141l.7061-.7061-3.1719-3.1724c-.3916.1875-.8296.2925-1.2915.2925-1.6543,0-3-1.3457-3-3s1.3457-3,3-3,3,1.3457,3,3c0,.4629-.1055.9019-.2935,1.2939l3.1709,3.1719.7085-.7085c.1265-.1265.2661-.2324.4141-.3184v-4.6104c-1.1641-.4126-2-1.5249-2-2.8286,0-1.6543,1.3457-3,3-3s3,1.3457,3,3c0,1.3037-.8359,2.416-2,2.8286v4.6104c.1484.0859.2871.1919.4141.3184l.7129.7129,3.1699-3.1694c-.1904-.3936-.2969-.835-.2969-1.3008,0-1.6543,1.3457-3,3-3s3,1.3457,3,3-1.3457,3-3,3c-.459,0-.8945-.1035-1.2842-.2891l-3.1748,3.1738.7012.7012c.127.1265.2324.2661.3184.4141h4.6104c.4131-1.1641,1.5254-2,2.8291-2,1.6543,0,3,1.3457,3,3s-1.3457,3-3,3c-1.3037,0-2.416-.8359-2.8291-2h-4.6104c-.0859.1484-.1914.2871-.3184.4141l-.708.708,3.1719,3.1719c.3916-.1885.8311-.2939,1.2939-.2939,1.6543,0,3,1.3457,3,3s-1.3457,3-3,3-3-1.3457-3-3c0-.4619.1045-.9004.292-1.291l-3.1719-3.1729-.7061.7061c-.127.127-.2656.2324-.4141.3184v4.6104c1.1641.4131,2,1.5254,2,2.8291,0,1.6543-1.3457,3-3,3ZM16,27c-.5513,0-1,.4482-1,1s.4487,1,1,1,1-.4482,1-1-.4487-1-1-1ZM24,23c-.5518,0-1,.4482-1,1s.4482,1,1,1,1-.4482,1-1-.4482-1-1-1ZM8,23c-.5513,0-1,.4482-1,1s.4487,1,1,1,1-.4482,1-1-.4487-1-1-1ZM16,13.1714l-2.8286,2.8286,2.8286,2.8281,2.8281-2.8281-2.8281-2.8286ZM28,15c-.5518,0-1,.4487-1,1s.4482,1,1,1,1-.4487,1-1-.4482-1-1-1ZM4,15c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1ZM24,7c-.5518,0-1,.4487-1,1s.4482,1,1,1,1-.4487,1-1-.4482-1-1-1ZM8,7c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1ZM16,3c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1Z"/></svg></span>`;
   const ARROW = '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 6L16.57 7.39 24.15 15 4 15 4 17 24.15 17 16.57 24.57 18 26 28 16 18 6z"/></svg>';
+  // Thinking trail icons (Carbon): workflow step, reading, searching, writing, thinking.
+  const TRAIL_ICON = {
+    step: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16,7h0a7.66,7.66,0,0,1,1.51.15,8,8,0,0,1,6.35,6.34l.26,1.35,1.35.24a5.5,5.5,0,0,1-1,10.92H7.5a5.5,5.5,0,0,1-1-10.92l1.34-.24.26-1.35A8,8,0,0,1,16,7m0-2a10,10,0,0,0-9.83,8.12A7.5,7.5,0,0,0,7.49,28h17a7.5,7.5,0,0,0,1.32-14.88,10,10,0,0,0-7.94-7.94A10.27,10.27,0,0,0,16,5Z"/></svg>',
+    read: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M25.7,9.3l-7-7C18.5,2.1,18.3,2,18,2H8C6.9,2,6,2.9,6,4v24c0,1.1,0.9,2,2,2h16c1.1,0,2-0.9,2-2V10C26,9.7,25.9,9.5,25.7,9.3	z M18,4.4l5.6,5.6H18V4.4z M24,28H8V4h8v6c0,1.1,0.9,2,2,2h6V28z"/><path d="M10 22H22V24H10z"/><path d="M10 16H22V18H10z"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M29,27.5859l-7.5521-7.5521a11.0177,11.0177,0,1,0-1.4141,1.4141L27.5859,29ZM4,13a9,9,0,1,1,9,9A9.01,9.01,0,0,1,4,13Z"/></svg>',
+    write: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26H30V28H2z"/><path d="M25.4,9c0.8-0.8,0.8-2,0-2.8c0,0,0,0,0,0l-3.6-3.6c-0.8-0.8-2-0.8-2.8,0c0,0,0,0,0,0l-15,15V24h6.4L25.4,9z M20.4,4L24,7.6	l-3,3L17.4,7L20.4,4z M6,22v-3.6l10-10l3.6,3.6l-10,10H6z"/></svg>',
+    thought: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 24H21V26H11z"/><path d="M13 28H19V30H13z"/><path d="M16,2A10,10,0,0,0,6,12a9.19,9.19,0,0,0,3.46,7.62c1,.93,1.54,1.46,1.54,2.38h2c0-1.84-1.11-2.87-2.19-3.86A7.2,7.2,0,0,1,8,12a8,8,0,0,1,16,0,7.2,7.2,0,0,1-2.82,6.14c-1.07,1-2.18,2-2.18,3.86h2c0-.92.53-1.45,1.54-2.39A9.18,9.18,0,0,0,26,12,10,10,0,0,0,16,2Z"/></svg>',
+    done: '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M14 21.414 9 16.413 10.413 15 14 18.586 21.585 11 23 12.415 14 21.414z"/><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/></svg>',
+  };
   const MIN_W = 320, DEF_W = 400;
+  let live = { id: null, items: [] }; // live thinking trail for the pending message
   const maxW = () => Math.max(MIN_W, Math.min(840, Math.round(innerWidth * 0.6)));
   const apps = () => window.JobzyApps;
   const connected = () => !!apps()?.connected();
@@ -111,16 +121,37 @@
           ${m.jobs?.length ? `<div class="az-jobs">${m.jobs.map(jobChip).join('')}</div>` : ''}
           <span class="az-time">${when(m.at)}</span></div>`);
       } else {
+        const trail = Array.isArray(m.trail) && m.trail.length ? `<details class="az-trail"><summary><svg class="az-chev" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22 6 12 7.4 10.6 16 19.2 24.6 10.6 26 12z"/></svg><span>Show thinking · ${m.trail.length} step${m.trail.length === 1 ? '' : 's'}${m.took_s ? ` · ${m.took_s}s` : ''}</span></summary>${trailList(m.trail, false)}</details>` : '';
         parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}">${AVATAR('sm')}<span class="az-name">Azyaz</span>
-          <div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}</span></div>`);
+          ${trail}<div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}</span></div>`);
       }
     }
     if (thread.pending) {
+      const items = live.id === thread.pending.id && live.items.length ? live.items : [{ kind: 'step', text: 'Waiting for GitHub to start the run' }];
       parts.push(`<div class="az-msg az-bot az-wait">${AVATAR('sm')}<span class="az-name">Azyaz</span>
-        <cds-inline-loading status="active">${waitText()}</cds-inline-loading></div>`);
+        <div class="az-trail az-trail-live"><p class="az-trail-head"><span class="az-wait-text">${waitText()}</span></p>${trailList(items, true)}</div></div>`);
     }
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const open = [...box.querySelectorAll('details.az-trail')].map((d) => d.open);
     box.innerHTML = parts.join('');
-    box.scrollTop = box.scrollHeight;
+    box.querySelectorAll('details.az-trail').forEach((d, i) => { if (open[i]) d.open = true; });
+    if (atBottom || !renderMessages.done) box.scrollTop = box.scrollHeight;
+    renderMessages.done = true;
+  }
+  function trailIcon(it) {
+    if (it.kind === 'thought' || it.kind === 'note') return TRAIL_ICON.thought;
+    if (it.kind === 'step') return /^Done/.test(it.text) ? TRAIL_ICON.done : TRAIL_ICON.step;
+    if (/^Searching|^Looking/.test(it.text)) return TRAIL_ICON.search;
+    if (/^Writing|^Updating/.test(it.text)) return TRAIL_ICON.write;
+    return TRAIL_ICON.read;
+  }
+  function trailList(items, liveLast) {
+    return `<ol class="az-trail-list">${items.map((it, i) => {
+      const last = liveLast && i === items.length - 1;
+      const cls = it.kind === 'thought' || it.kind === 'note' ? ' az-tr-thought' : '';
+      if (last) return `<li class="az-tr az-tr-now${cls}"><cds-inline-loading status="active">${esc(it.text)}</cds-inline-loading></li>`;
+      return `<li class="az-tr${cls}">${trailIcon(it)}<span>${esc(it.text)}</span></li>`;
+    }).join('')}</ol>`;
   }
   function waitText() {
     const secs = thread.pending ? Math.max(0, Math.round((Date.now() - new Date(thread.pending.at).getTime()) / 1000)) : 0;
@@ -163,9 +194,19 @@
   function stopPolling() { clearInterval(pollTimer); clearInterval(tickTimer); pollTimer = tickTimer = null; }
   function startPolling() {
     stopPolling();
-    tickTimer = setInterval(() => { const w = document.querySelector('#azMsgs .az-wait cds-inline-loading'); if (w) w.textContent = waitText(); }, 1000);
+    tickTimer = setInterval(() => { const w = document.querySelector('#azMsgs .az-wait-text'); if (w) w.textContent = waitText(); }, 1000);
     pollTimer = setInterval(async () => {
       try {
+        if (thread.pending) {
+          const r = await apps().gh(`contents/chat/progress.json?ref=azyaz-progress&t=${Date.now()}`).catch(() => null);
+          if (r?.content) {
+            const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\n/g, '')), (c) => c.charCodeAt(0))));
+            if (p.message_id === thread.pending.id && (p.items || []).length !== live.items.length) {
+              live = { id: p.message_id, items: (p.items || []).filter((i) => i.text) };
+              if (isOpen()) renderMessages();
+            }
+          }
+        }
         const { json } = await apps().getFile(THREAD);
         const prevLen = (thread.messages || []).length;
         thread = { messages: [], pending: null, ...json };

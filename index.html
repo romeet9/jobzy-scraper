@@ -14,7 +14,7 @@
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
 <script defer src="assets/applications.js?v=az2"></script>
-<script defer src="assets/azyaz.js?v=az2"></script>
+<script defer src="assets/azyaz.js?v=az4"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -62,7 +62,8 @@ body.az-resizing *{pointer-events:none}
 .az-jobs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:85%}
 .az-jobs cds-tag{margin:0;max-inline-size:100%}
 .az-bot{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:12px;row-gap:6px}
-.az-bot .az-avatar{grid-row:1/span 3}
+.az-bot .az-avatar{grid-row:1;grid-column:1}
+.az-bot > :not(.az-avatar){grid-column:2}
 .az-name{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.32px;color:var(--cds-text-secondary);align-self:center}
 .az-text{font-size:14px;line-height:22px;letter-spacing:.16px;color:var(--cds-text-primary);overflow-wrap:anywhere}
 .az-text p{margin:0 0 10px}.az-text > :last-child{margin-bottom:0}
@@ -71,6 +72,24 @@ body.az-resizing *{pointer-events:none}
 .az-text a{color:var(--cds-link-primary)}
 .az-text code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--cds-layer-accent-01);padding:1px 4px}
 .az-err .az-text{color:var(--cds-text-error)}
+/* Thinking trail: what Azyaz did on GitHub, live while it works and folded under each reply */
+.az-trail{margin:0 0 4px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.az-trail-head{margin:0 0 8px;font-size:14px;line-height:20px;letter-spacing:.16px;color:var(--cds-text-primary)}
+.az-trail summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;color:var(--cds-text-secondary);padding:2px 0}
+.az-trail summary::-webkit-details-marker{display:none}
+.az-trail summary:hover{color:var(--cds-text-primary)}
+.az-trail summary:focus-visible{outline:2px solid var(--cds-focus);outline-offset:2px}
+.az-chev{fill:currentColor;transform:rotate(-90deg);transition:transform .11s}
+.az-trail[open] .az-chev{transform:none}
+.az-trail[open] summary{margin-bottom:8px}
+.az-trail-list{margin:0;padding:0 0 0 2px;list-style:none;border-left:1px solid var(--cds-border-subtle-01)}
+.az-tr{display:flex;align-items:flex-start;gap:8px;padding:3px 0 3px 10px}
+.az-tr svg{flex:none;margin-top:0;fill:var(--cds-icon-secondary)}
+.az-tr span{min-width:0;overflow-wrap:anywhere}
+.az-tr-thought span{font-style:italic;color:var(--cds-text-helper)}
+.az-tr-now span{color:var(--cds-text-primary)}
+.az-tr-now cds-inline-loading{min-block-size:0;margin-left:-4px;font-size:12px;color:var(--cds-text-primary)}
+.az-tr-now{padding-left:6px}
 .az-time{font-size:12px;line-height:16px;color:var(--cds-text-helper)}
 .az-me .az-time{padding-right:2px}
 .az-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:8px 0}
