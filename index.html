@@ -763,6 +763,13 @@ function clearAll() {
 $('clear').addEventListener('click', clearAll);
 
 // Removing one chip removes just that filter.
+// The dock's search always looks like Carbon's focused search: a 2px blue outline instead of the bottom rule.
+(async () => {
+  const q = $('q'); await customElements.whenDefined('cds-search'); await q.updateComplete;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('.cds--search-input{outline:2px solid var(--cds-focus,#0f62fe);outline-offset:-2px;border-block-end-color:transparent}');
+  q.shadowRoot.adoptedStyleSheets = [...q.shadowRoot.adoptedStyleSheets, sheet];
+})();
 // Carbon also caps the label inside each tag's shadow DOM; lift it so names aren't cut off.
 const fullTagSheet = new CSSStyleSheet();
 fullTagSheet.replaceSync('.cds--interactive--tag-children{max-inline-size:none}');
