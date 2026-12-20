@@ -38,6 +38,20 @@
   const BTN_SEND = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M27.45,15.11l-22-11a1,1,0,0,0-1.08.12,1,1,0,0,0-.33,1L6.69,15H18v2H6.69L4,26.74A1,1,0,0,0,5,28a1,1,0,0,0,.45-.11l22-11a1,1,0,0,0,0-1.78Z"/></svg><span slot="tooltip-content">Send</span>';
   const BTN_STOP = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm6,18a2,2,0,0,1-2,2H12a2,2,0,0,1-2-2V12a2,2,0,0,1,2-2h8a2,2,0,0,1,2,2Z"/></svg><span slot="tooltip-content">Stop Azyaz</span>';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const USAGE = 'chat/usage.json';
+  let usage = null, usageChecking = false;
+  const RENEW = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M12,10H6.78A11,11,0,0,1,27,16h2A13,13,0,0,0,6,7.68V4H4v8h8Z"/><path d="M20,22h5.22A11,11,0,0,1,5,16H3a13,13,0,0,0,23,8.32V28h2V20H20Z"/></svg>';
+  const kfmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 1e5 ? 0 : 1)}k` : String(n || 0));
+  const todayKey = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  function resetsIn(iso) {
+    if (!iso) return '';
+    const ms = new Date(iso).getTime() - Date.now();
+    if (!(ms > 0)) return 'resets soon';
+    const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
+    if (h >= 24) return `resets ${new Date(iso).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`;
+    return `resets in ${h ? `${h}h ` : ''}${m}m`;
+  }
+  const ago = (iso) => { const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)}h ago`; };
   const maxW = () => Math.max(MIN_W, Math.min(840, Math.round(innerWidth * 0.6)));
   const apps = () => window.JobzyApps;
   const connected = () => !!apps()?.connected();
@@ -129,7 +143,7 @@
       } else {
         const trail = Array.isArray(m.trail) && m.trail.length ? `<details class="az-trail"><summary><svg class="az-chev" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22 6 12 7.4 10.6 16 19.2 24.6 10.6 26 12z"/></svg><span>Show thinking · ${m.trail.length} step${m.trail.length === 1 ? '' : 's'}${m.took_s ? ` · ${m.took_s}s` : ''}</span></summary>${trailList(m.trail, false)}</details>` : '';
         parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}${m.stopped ? ' az-stopped' : ''}">${AVATAR('sm')}<span class="az-name">Azyaz</span>
-          ${trail}<div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}</span></div>`);
+          ${trail}<div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}${m.usage?.total ? ` · ${kfmt(m.usage.total)} tokens` : ''}</span></div>`);
       }
     }
     if (thread.pending) {
@@ -183,7 +197,46 @@
     $('azNew').hidden = !on || !(thread.messages || []).length;
     $('azHint').textContent = waiting ? 'Azyaz is replying · Stop cancels the run on GitHub' : 'Enter to send · Shift+Enter for a new line';
   }
-  function renderAll() { renderMessages(); renderAttach(); renderCompose(); }
+  function renderUsage() {
+    const el = $('azUsage');
+    if (!connected() || !loaded) { el.hidden = true; return; }
+    el.hidden = false;
+    const day = usage?.days?.[todayKey()];
+    const plan = usage?.plan;
+    const bar = (label, o) => {
+      const pct = Math.max(0, Math.min(100, Number(o?.percent) || 0));
+      return `<div class="az-u-bar"><div class="az-u-row"><span>${label}</span><span class="az-u-pct${pct >= 90 ? ' hot' : ''}">${pct}%</span></div>
+        <div class="az-u-track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"${pct >= 90 ? ' class="hot"' : ''}></span></div>
+        <div class="az-u-sub">${esc(resetsIn(o?.resets_at))}</div></div>`;
+    };
+    const planHtml = plan?.available
+      ? `<div class="az-u-bars">${bar('Current session', plan.session)}${bar('This week', plan.week)}</div>`
+      : `<p class="az-u-note">${plan ? 'Plan limits couldn\'t be read from GitHub.' : 'Plan limits show after Azyaz\'s next reply, or press refresh.'} <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer">See Claude usage</a></p>`;
+    el.innerHTML = `${planHtml}
+      <div class="az-u-foot"><span>Azyaz today: ${day ? `${day.replies} repl${day.replies === 1 ? 'y' : 'ies'} · ${kfmt(day.tokens)} tokens` : 'no replies yet'}${plan?.checked_at ? ` · checked ${ago(plan.checked_at)}` : ''}</span>
+        <cds-icon-button kind="ghost" size="sm" id="azUsageRefresh" align="bottom-end"${usageChecking ? ' disabled' : ''}>${RENEW}<span slot="tooltip-content">${usageChecking ? 'Checking…' : 'Check plan usage now (no Claude tokens)'}</span></cds-icon-button></div>`;
+    if (usageChecking) el.querySelector('#azUsageRefresh')?.classList.add('spin');
+  }
+  async function loadUsage() {
+    try { usage = (await apps().getFile(USAGE)).json; } catch { /* not created yet */ }
+    renderUsage();
+  }
+  async function refreshUsage() {
+    if (usageChecking) return;
+    usageChecking = true; renderUsage();
+    const before = usage?.plan?.checked_at || '';
+    try {
+      await apps().gh('actions/workflows/azyaz-usage.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
+      for (let i = 0; i < 25; i++) {
+        await sleep(4000);
+        try { const u = (await apps().getFile(USAGE)).json; if ((u?.plan?.checked_at || '') !== before) { usage = u; break; } } catch {}
+      }
+    } catch (e) {
+      toast('error', "Couldn't check plan usage", e.status === 404 ? 'The "Azyaz usage check" workflow isn\'t in your private repository yet.' : "GitHub didn't respond. Try again in a moment.");
+    }
+    usageChecking = false; renderUsage();
+  }
+  function renderAll() { renderMessages(); renderAttach(); renderCompose(); renderUsage(); }
 
   // ---------- GitHub ----------
   async function load() {
@@ -197,6 +250,7 @@
     }
     loaded = true;
     renderAll();
+    loadUsage();
     if (thread.pending) startPolling();
   }
   function stopPolling() { clearInterval(pollTimer); clearInterval(tickTimer); pollTimer = tickTimer = null; }
@@ -223,7 +277,7 @@
         const prevLen = (thread.messages || []).length;
         thread = { messages: [], pending: null, ...json };
         if (!thread.pending) {
-          stopPolling(); renderAll();
+          stopPolling(); renderAll(); setTimeout(loadUsage, 1500);
           if (!isOpen() && (thread.messages || []).length > prevLen) toast('success', 'Azyaz replied', 'Open the sidebar to read it.');
           return;
         }
@@ -429,6 +483,8 @@
     $('azToggle').addEventListener('click', () => (isOpen() ? close() : open()));
     $('azClose').addEventListener('click', () => { close(); $('azToggle').focus(); });
     $('azNew').addEventListener('click', newChat);
+    $('azUsage').addEventListener('click', (e) => { if (e.target.closest('#azUsageRefresh')) refreshUsage(); });
+    setInterval(() => { if (isOpen() && usage) renderUsage(); }, 60000); // keep "resets in" and "checked … ago" current
     $('azSend').addEventListener('click', () => (thread.pending ? stop() : send()));
     setWidth(width, false); wireResizer(); styleInput();
     $('azInput').addEventListener('input', grow);

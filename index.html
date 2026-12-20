@@ -14,7 +14,7 @@
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
 <script defer src="assets/applications.js?v=az2"></script>
-<script defer src="assets/azyaz.js?v=az6"></script>
+<script defer src="assets/azyaz.js?v=az7"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -72,6 +72,22 @@ body.az-resizing *{pointer-events:none}
 .az-text a{color:var(--cds-link-primary)}
 .az-text code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--cds-layer-accent-01);padding:1px 4px}
 .az-err .az-text{color:var(--cds-text-error)}
+/* Usage strip: Claude plan limits (session, week) and Azyaz's tokens today */
+.az-usage{padding:12px 16px;border-bottom:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01)}
+.az-usage[hidden]{display:none}
+.az-u-bars{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.az-u-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.az-u-pct{color:var(--cds-text-primary);font-weight:600}.az-u-pct.hot{color:var(--cds-text-error)}
+.az-u-track{position:relative;height:4px;margin:6px 0 4px;background:var(--cds-border-subtle-01)}
+.az-u-track span{position:absolute;left:0;top:0;bottom:0;background:var(--cds-interactive,#0f62fe);transition:width .3s}
+.az-u-track span.hot{background:var(--cds-support-error,#da1e28)}
+.az-u-sub{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
+.az-u-note{margin:0;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.az-u-note a{color:var(--cds-link-primary)}
+.az-u-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
+.az-u-foot cds-icon-button svg{fill:var(--cds-icon-secondary)}
+.az-u-foot cds-icon-button.spin svg{animation:az-spin 1s linear infinite}
+@keyframes az-spin{to{transform:rotate(360deg)}}
 .az-stopped .az-text{color:var(--cds-text-helper);font-style:italic}
 .az-failed{color:var(--cds-text-error)}
 .az-me-failed .az-bubble{opacity:.7}
@@ -523,6 +539,7 @@ body.az-resizing *{pointer-events:none}
       <span slot="tooltip-content">Close Azyaz</span>
     </cds-icon-button>
   </div>
+  <div class="az-usage" id="azUsage" aria-label="Claude usage" hidden></div>
   <div class="az-msgs" id="azMsgs" aria-live="polite"></div>
   <div class="az-compose" id="azCompose" hidden>
     <div class="az-box" id="azBox">
