@@ -1,4 +1,4 @@
-// Jobzy Applications: a Kanban board over the private repository (default romeet9/jobzy-private).
+// Jobzy Applications: a table over the private repository (default romeet9/jobzy-private).
 // It talks to GitHub directly from this browser with a fine-grained access token that only you
 // paste in (kept in this browser's storage). Nothing personal is stored in the public Jobzy site.
 (() => {
@@ -16,6 +16,13 @@
     ['closed', 'Closed', 'Skipped or rejected'],
   ];
   const COL_OF = (status) => (['skipped', 'rejected'].includes(status) ? 'closed' : status);
+  // Every status the table's dropdown can set, in pipeline order.
+  const STATUSES = [
+    ['drafting', 'Drafting'], ['review', 'To review'], ['approved', 'Ready to apply'], ['applied', 'Applied'],
+    ['interviewing', 'Interviewing'], ['offer', 'Offer'], ['skipped', 'Skipped'], ['rejected', 'Rejected'],
+  ];
+  const ORDER = Object.fromEntries(STATUSES.map(([k], i) => [k, i]));
+  let filter = 'all';
   const PLATFORM = { greenhouse: 'Greenhouse', ashby: 'Ashby', lever: 'Lever', workday: 'Workday', yc: 'YC', linkedin: 'LinkedIn', other: 'Company site' };
   const PLATFORM_TAG = { greenhouse: 'green', ashby: 'purple', lever: 'teal', workday: 'cyan', yc: 'warm-gray', linkedin: 'blue', other: 'gray' };
   const fileId = (jobId) => jobId.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 90);
@@ -61,7 +68,7 @@
     $('toasts').append(t);
   }
   const connected = () => !!conn.token;
-  const statusLabel = (s) => (COLUMNS.find(([k]) => k === COL_OF(s)) || [, s])[1];
+  const statusLabel = (s) => (STATUSES.find(([k]) => k === s) || COLUMNS.find(([k]) => k === COL_OF(s)) || [, s])[1];
 
   // ---------- Connect ----------
   function showConnect(show) {
@@ -108,39 +115,43 @@
     window.Jobzy?.rerender?.();
   }
   function renderBoard() {
-    const by = Object.fromEntries(COLUMNS.map(([k]) => [k, []]));
-    for (const it of index) (by[COL_OF(it.status)] || by.closed).push(it);
-    const n = (k) => by[k].length;
+    const n = (k) => index.filter((x) => x.status === k).length;
     $('appsSub').textContent = index.length
-      ? `${n('review')} to review · ${n('approved')} ready to apply · ${n('applied')} applied · ${n('interviewing')} interviewing`
+      ? `${n('drafting')} drafting · ${n('review')} to review · ${n('approved')} ready to apply · ${n('applied')} applied · ${n('interviewing')} interviewing`
       : 'No applications yet. Drafts appear here every day around 12:10 PM, or press "Draft today\'s matches".';
-    $('board').innerHTML = COLUMNS.map(([k, label, hint]) => `
-      <section class="col" data-col="${k}" aria-label="${esc(label)}">
-        <header class="col-head"><h2>${esc(label)}</h2><cds-tag size="sm" type="gray">${n(k)}</cds-tag></header>
-        ${hint ? `<p class="col-hint">${esc(hint)}</p>` : ''}
-        <div class="col-body" data-drop="${k}">
-          ${by[k].map(card).join('') || '<p class="col-empty">Nothing here</p>'}
-        </div>
-      </section>`).join('');
+    const f = $('appsFilter');
+    f.innerHTML = [['all', `All (${index.length})`], ['open', `Open (${index.filter((x) => !['skipped', 'rejected'].includes(x.status)).length})`], ...STATUSES.map(([k, l]) => [k, `${l} (${n(k)})`])]
+      .map(([k, l]) => `<cds-select-item value="${k}"${k === filter ? ' selected' : ''}>${esc(l)}</cds-select-item>`).join('');
+    f.value = filter;
+    const rows = index
+      .filter((x) => filter === 'all' || (filter === 'open' ? !['skipped', 'rejected'].includes(x.status) : x.status === filter))
+      .sort((a, b) => (ORDER[a.status] ?? 99) - (ORDER[b.status] ?? 99) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+    $('board').innerHTML = rows.length ? `
+      <table class="atable">
+        <thead><tr><th scope="col">Role</th><th scope="col" class="c-status">Status</th><th scope="col">Applies through</th><th scope="col" class="c-loc">Location</th><th scope="col">Experience</th><th scope="col">Checks</th><th scope="col" class="c-upd">Updated</th></tr></thead>
+        <tbody>${rows.map(row).join('')}</tbody>
+      </table>` : `<p class="atable-empty">${index.length ? 'Nothing with this status.' : 'No applications yet.'}</p>`;
   }
-  function card(it) {
-    const exp = it.exp ? (it.exp.max ? `${it.exp.min}–${it.exp.max} yrs` : `${it.exp.min}+ yrs`) : '';
-    return `<button class="kcard" draggable="true" data-app="${esc(it.id)}">
-      <span class="k-co">${esc(it.company)}</span>
-      <span class="k-title">${esc(it.title)}</span>
-      <span class="k-tags">
-        <cds-tag size="sm" type="${PLATFORM_TAG[it.platform] || 'gray'}">${esc(PLATFORM[it.platform] || it.platform)}</cds-tag>
-        ${exp ? `<cds-tag size="sm" type="cool-gray">${esc(exp)}</cds-tag>` : ''}
-        ${it.flags ? `<cds-tag size="sm" type="red">${it.flags} to check</cds-tag>` : ''}
-      </span>
-      ${it.location ? `<span class="k-meta">${esc(it.location)}</span>` : ''}
-    </button>`;
+  function row(it) {
+    const exp = it.exp ? (it.exp.max ? `${it.exp.min}–${it.exp.max} yrs` : `${it.exp.min}+ yrs`) : 'Not stated';
+    const upd = it.updated_at ? new Date(it.updated_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    return `<tr data-app="${esc(it.id)}" class="st-${esc(it.status)}">
+      <td><button class="a-role" data-open="${esc(it.id)}"><span class="a-title">${esc(it.title)}</span><span class="a-co">${esc(it.company)}</span></button></td>
+      <td class="c-status"><cds-select class="st" data-app="${esc(it.id)}" size="sm" hide-label label-text="Status for ${esc(it.title)} at ${esc(it.company)}" value="${esc(it.status)}">
+        ${STATUSES.map(([k, l]) => `<cds-select-item value="${k}"${k === it.status ? ' selected' : ''}>${esc(l)}</cds-select-item>`).join('')}
+      </cds-select></td>
+      <td><cds-tag size="sm" type="${PLATFORM_TAG[it.platform] || 'gray'}">${esc(PLATFORM[it.platform] || it.platform)}</cds-tag></td>
+      <td class="c-loc">${esc(it.location || '')}</td>
+      <td>${esc(exp)}</td>
+      <td>${it.flags ? `<cds-tag size="sm" type="red">${it.flags} to check</cds-tag>` : '<span class="a-ok">None</span>'}</td>
+      <td class="c-upd">${esc(upd)}</td>
+    </tr>`;
   }
 
   // Move a card: update the application file and the index.
   async function move(id, status, note) {
     const it = index.find((x) => x.id === id); if (!it || it.status === status) return;
-    const prev = it.status; it.status = status; renderBoard();
+    const prev = it.status; it.status = status; it.updated_at = new Date().toISOString(); renderBoard();
     try {
       await updateFile(`applications/${id}.json`, (a) => {
         a.status = status; a.updated_at = new Date().toISOString();
@@ -149,7 +160,7 @@
       }, `${it.company}: ${statusLabel(status)}`);
       await updateFile('applications/index.json', (idx) => (idx || []).map((x) => (x.id === id ? { ...x, status, updated_at: new Date().toISOString() } : x)), 'Update board');
     } catch (e) {
-      it.status = prev; renderBoard(); toast('error', 'Couldn\'t move the card', String(e.message));
+      it.status = prev; renderBoard(); toast('error', 'Couldn\'t change the status', String(e.message));
     }
   }
 
@@ -187,8 +198,8 @@
           <cds-tag size="sm" type="gray">${esc(statusLabel(a.status))}</cds-tag>
           ${a.job.exp ? `<cds-tag size="sm" type="cool-gray">${esc(a.job.exp.max ? `${a.job.exp.min}–${a.job.exp.max} yrs` : `${a.job.exp.min}+ yrs`)}</cds-tag>` : ''}
         </div>
-        <cds-dropdown id="am-move" type="inline" title-text="Move to" value="${esc(COL_OF(a.status))}">
-          ${COLUMNS.map(([k, l]) => `<cds-dropdown-item value="${k}">${esc(l)}</cds-dropdown-item>`).join('')}
+        <cds-dropdown id="am-move" type="inline" title-text="Status" value="${esc(a.status)}">
+          ${STATUSES.map(([k, l]) => `<cds-dropdown-item value="${k}">${esc(l)}</cds-dropdown-item>`).join('')}
         </cds-dropdown>
       </div>
       <p class="am-links">${links}</p>
@@ -250,29 +261,30 @@
     $('appsDisconnect').addEventListener('click', disconnect);
     $('appsRefresh').addEventListener('click', loadBoard);
     $('appsDraft').addEventListener('click', async () => {
-      try { await dispatch(''); toast('info', 'Drafting today\'s matches', 'New cards appear in Drafting, then To review, in about 5 minutes. Press Refresh.'); }
+      try { await dispatch(''); toast('info', 'Drafting today\'s matches', 'New rows appear as Drafting, then To review, in about 5 minutes. Press Refresh.'); }
       catch (e) { toast('error', 'Couldn\'t start drafting', e.status === 403 ? 'The token needs "Actions: Read and write".' : String(e.message)); }
     });
-    $('board').addEventListener('click', (e) => { const c = e.target.closest('.kcard'); if (c) openApp(c.dataset.app); });
-    // Drag and drop between columns (desktop).
-    $('board').addEventListener('dragstart', (e) => { const c = e.target.closest('.kcard'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.app); c.classList.add('dragging'); } });
-    $('board').addEventListener('dragend', (e) => { e.target.closest?.('.kcard')?.classList.remove('dragging'); document.querySelectorAll('.col-body.over').forEach((x) => x.classList.remove('over')); });
-    $('board').addEventListener('dragover', (e) => { const b = e.target.closest('.col-body'); if (b) { e.preventDefault(); b.classList.add('over'); } });
-    $('board').addEventListener('dragleave', (e) => { e.target.closest?.('.col-body')?.classList.remove('over'); });
-    $('board').addEventListener('drop', (e) => {
-      const b = e.target.closest('.col-body'); if (!b) return; e.preventDefault(); b.classList.remove('over');
-      const id = e.dataTransfer.getData('text/plain'); const col = b.dataset.drop;
-      const status = col === 'closed' ? 'skipped' : col;
-      if (col === 'approved' && index.find((x) => x.id === id)?.flags) { toast('warning', 'Check flagged answers first', 'Open the card to review it, then approve.'); return; }
-      move(id, status);
+    // Table: the role opens the pop-up; the status dropdown changes the status right away.
+    $('board').addEventListener('click', (e) => {
+      if (e.target.closest('cds-select')) return;
+      const r = e.target.closest('tr[data-app]'); if (r) openApp(r.dataset.app);
     });
+    $('board').addEventListener('cds-select-selected', (e) => {
+      const sel = e.target.closest('cds-select.st'); if (!sel) return;
+      const id = sel.dataset.app; const status = e.detail?.value ?? sel.value; const it = index.find((x) => x.id === id);
+      if (!it || it.status === status) return;
+      if (status === 'approved' && it.flags) { toast('warning', 'Check flagged answers first', 'Open it, fix the answers marked in yellow, then approve.'); sel.value = it.status; return; }
+      move(id, status, `Status: ${statusLabel(status)}`);
+    });
+    $('appsFilter').addEventListener('cds-select-selected', (e) => { filter = e.detail?.value ?? e.target.value; renderBoard(); });
     $('am-save').addEventListener('click', async () => { if (await saveCurrent(null, 'Edited answers')) toast('success', 'Saved'); });
     $('am-approve').addEventListener('click', async () => { if (await saveCurrent('approved', 'Approved')) { $('appModal').open = false; toast('success', 'Approved', 'It\'s in Ready to apply.'); } });
     $('am-skip').addEventListener('click', async () => { if (await saveCurrent('skipped', 'Skipped')) { $('appModal').open = false; } });
     $('am-body').addEventListener('cds-dropdown-selected', async (e) => {
       if (e.target.id !== 'am-move' || !current) return;
-      const col = e.detail.item.value; const status = col === 'closed' ? 'skipped' : col;
-      if (await saveCurrent(status, `Moved to ${statusLabel(status)}`)) renderDetail(current.app);
+      const status = e.detail.item.value;
+      if (status === 'approved' && (current.app.fields || []).some((f) => f.flag)) { toast('warning', 'Check flagged answers first', 'Edit the answers marked in yellow, then approve.'); e.target.value = current.app.status; return; }
+      if (await saveCurrent(status, `Status: ${statusLabel(status)}`)) renderDetail(current.app);
     });
     // "Draft answers" buttons on job cards in the Jobs view.
     document.addEventListener('click', async (e) => {

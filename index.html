@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/carbon.css?v=fc867f7e">
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
-<script defer src="assets/applications.js?v=az2"></script>
+<script defer src="assets/applications.js?v=t1"></script>
 <script defer src="assets/azyaz.js?v=az8"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
@@ -400,31 +400,37 @@ body.az-resizing *{pointer-events:none}
 .connect li{margin-bottom:4px}
 .connect .row{display:grid;gap:16px;margin:16px 0}
 .board-wrap{flex:1;min-height:0;overflow:auto;padding:0 clamp(16px,3vw,32px) 24px}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(272px,1fr);gap:1px;min-height:100%;background:var(--cds-border-subtle-01);border:1px solid var(--cds-border-subtle-01)}
-.col{display:flex;flex-direction:column;background:var(--cds-layer-01);min-height:0}
-.col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 4px}
-.col-head h2{font-size:14px;line-height:20px;font-weight:600;margin:0;letter-spacing:.16px}
-.col-head cds-tag{margin:0}
-.col-hint{margin:0;padding:0 16px 8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
-.col-body{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;overflow-y:auto;min-height:120px}
-.col-body.over{outline:2px dashed var(--cds-focus);outline-offset:-4px;background:var(--cds-layer-hover-01)}
-.col-empty{margin:8px;font-size:12px;color:var(--cds-text-helper)}
-.kcard{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 16px;background:var(--cds-layer-02,var(--cds-background));border:1px solid var(--cds-border-subtle-02,var(--cds-border-subtle-01));cursor:pointer}
-.kcard:hover{background:var(--cds-layer-hover-02,var(--cds-layer-hover-01))}
-.kcard:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
-.kcard.dragging{opacity:.5}
-.k-co{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
-.k-title{font-size:14px;line-height:20px;font-weight:600;color:var(--cds-text-primary)}
-.k-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.k-tags cds-tag{margin:0}
+/* Applications table (Carbon data table look) */
+.board{border:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01);overflow-x:auto}
+.atable-bar{display:flex;justify-content:flex-end;padding:0 0 8px}
+.atable{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;letter-spacing:.16px}
+.atable thead th{position:sticky;top:0;z-index:1;text-align:left;font-weight:600;padding:12px 16px;background:var(--cds-layer-accent-01);color:var(--cds-text-primary);white-space:nowrap}
+.atable td{padding:8px 16px;border-top:1px solid var(--cds-border-subtle-01);vertical-align:middle;color:var(--cds-text-secondary)}
+.atable tbody tr{cursor:pointer}
+.atable tbody tr:hover td{background:var(--cds-layer-hover-01)}
+.atable td cds-tag{margin:0}
+.atable .c-status{width:176px}
+.atable .c-status cds-select{display:block;width:160px}
+.atable .c-upd,.atable .c-loc{white-space:nowrap}
+.a-role{all:unset;box-sizing:border-box;display:flex;flex-direction:column;cursor:pointer;min-width:200px}
+.a-role:focus-visible{outline:2px solid var(--cds-focus);outline-offset:2px}
+.a-title{font-weight:600;color:var(--cds-text-primary)}
+.a-co{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.a-ok{color:var(--cds-text-helper)}
+.atable tr.st-skipped td,.atable tr.st-rejected td{opacity:.6}
+.atable-empty{margin:0;padding:24px 16px;color:var(--cds-text-helper)}
+@media (max-width:671px){.atable .c-loc,.atable .c-upd{display:none}}
 .k-meta{font-size:12px;line-height:16px;color:var(--cds-text-helper)}
 .am-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
 .am-links{margin:0 0 16px;font-size:14px}
+/* Alerts in the application pop-up: full width, even gaps */
+#am-body cds-inline-notification{display:flex;max-width:none;inline-size:100%;margin:0 0 8px}
+#am-body cds-inline-notification + .am-h{margin-top:24px}
 .am-h{font-size:16px;line-height:24px;font-weight:600;margin:24px 0 12px}
 .qs{display:grid;gap:24px}
 .q-label{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary);margin-bottom:4px}
 .q-file{margin:0;font-size:14px}
-.hist{list-style:none;margin:0;padding:0;font-size:14px;line-height:20px}
+.hist{list-style:none;margin:0 0 48px;padding:0;font-size:14px;line-height:20px}
 .hist li{display:flex;gap:16px;padding:4px 0;border-bottom:1px solid var(--cds-border-subtle-01)}
 .hist span{flex:none;width:9em;color:var(--cds-text-helper)}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:9500;display:flex;flex-direction:column;gap:8px}
@@ -433,8 +439,6 @@ body.az-resizing *{pointer-events:none}
 @media(max-width:1056px){
   .viewswitch{display:block;position:fixed;top:48px;left:0;right:0;z-index:7500;background:var(--cds-background);padding:8px 16px;border-bottom:1px solid var(--cds-border-subtle-01)}
   .app,.apps{top:104px}
-  .board{grid-auto-columns:85vw;scroll-snap-type:x mandatory}
-  .col{scroll-snap-align:start}
   #toasts{left:16px;right:16px;top:auto;bottom:88px}
 }
 </style>
@@ -471,7 +475,10 @@ body.az-resizing *{pointer-events:none}
     <div id="appsConnectMsg" aria-live="polite" style="margin-bottom:16px"></div>
     <cds-button kind="primary" id="appsConnectBtn">Connect</cds-button>
   </cds-tile>
-  <div class="board-wrap" id="appsBoardWrap"><div class="board" id="board"></div></div>
+  <div class="board-wrap" id="appsBoardWrap">
+    <div class="atable-bar"><cds-select id="appsFilter" size="sm" inline label-text="Show" value="all"></cds-select></div>
+    <div class="board" id="board"></div>
+  </div>
 </section>
 
 <cds-modal id="appModal" size="lg" has-scrolling-content aria-label="Application">
