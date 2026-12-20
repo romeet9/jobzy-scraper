@@ -45,8 +45,8 @@ body.az-resizing *{pointer-events:none}
 .az-resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .11s}
 .az-resizer:hover::after,.az-resizer.dragging::after{background:var(--cds-border-interactive)}
 .az-resizer:focus-visible::after{background:var(--cds-focus)}
-/* Azyaz's mark: Carbon's AI agent icon on Carbon's AI gradient */
-.az-avatar{flex:none;width:32px;height:32px;display:grid;place-items:center;background:linear-gradient(135deg,#0f62fe 0%,#8a3ffc 100%)}
+/* Azyaz's mark: Carbon's official AI agent icon (@carbon/icons 'ai-agent') on a flat IBM Blue 60 square, IBM's brand style */
+.az-avatar{flex:none;width:32px;height:32px;display:grid;place-items:center;background:var(--cds-background-brand,#0f62fe)}
 .az-avatar svg{fill:#fff}
 .az-avatar.sm{width:24px;height:24px}.az-avatar.sm svg{width:14px;height:14px}
 .az-avatar.lg{width:48px;height:48px}.az-avatar.lg svg{width:28px;height:28px}
