@@ -14,7 +14,7 @@
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
 <script defer src="assets/applications.js?v=az2"></script>
-<script defer src="assets/azyaz.js?v=az4"></script>
+<script defer src="assets/azyaz.js?v=az6"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
@@ -72,6 +72,11 @@ body.az-resizing *{pointer-events:none}
 .az-text a{color:var(--cds-link-primary)}
 .az-text code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--cds-layer-accent-01);padding:1px 4px}
 .az-err .az-text{color:var(--cds-text-error)}
+.az-stopped .az-text{color:var(--cds-text-helper);font-style:italic}
+.az-failed{color:var(--cds-text-error)}
+.az-me-failed .az-bubble{opacity:.7}
+.az-retry{border:0;background:none;padding:0;font:inherit;color:var(--cds-link-primary);cursor:pointer;text-decoration:underline}
+.az-retry:focus-visible{outline:2px solid var(--cds-focus);outline-offset:1px}
 /* Thinking trail: what Azyaz did on GitHub, live while it works and folded under each reply */
 .az-trail{margin:0 0 4px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary)}
 .az-trail-head{margin:0 0 8px;font-size:14px;line-height:20px;letter-spacing:.16px;color:var(--cds-text-primary)}
@@ -112,7 +117,7 @@ body.az-resizing *{pointer-events:none}
 .az-box-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 16px}
 .az-hint{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper);min-width:0}
 #azSend svg{fill:currentColor}
-.az-toast{position:fixed;right:16px;top:64px;z-index:9500}
+.az-toast{position:fixed;right:calc(var(--az-w,0px) + 16px);top:64px;z-index:9500}
 @media(max-width:1056px){ .az{left:0;width:auto;z-index:8500;border-left:0} .az-resizer{display:none} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:1056px){.meta .when,.meta cds-tag{display:none}}

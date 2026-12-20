@@ -33,6 +33,11 @@
   };
   const MIN_W = 320, DEF_W = 400;
   let live = { id: null, items: [] }; // live thinking trail for the pending message
+  let sendingId = null, stopRequested = null;
+  const failed = new Map(); // message id -> { text, jobs } kept for Retry
+  const BTN_SEND = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M27.45,15.11l-22-11a1,1,0,0,0-1.08.12,1,1,0,0,0-.33,1L6.69,15H18v2H6.69L4,26.74A1,1,0,0,0,5,28a1,1,0,0,0,.45-.11l22-11a1,1,0,0,0,0-1.78Z"/></svg><span slot="tooltip-content">Send</span>';
+  const BTN_STOP = '<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm6,18a2,2,0,0,1-2,2H12a2,2,0,0,1-2-2V12a2,2,0,0,1,2-2h8a2,2,0,0,1,2,2Z"/></svg><span slot="tooltip-content">Stop Azyaz</span>';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const maxW = () => Math.max(MIN_W, Math.min(840, Math.round(innerWidth * 0.6)));
   const apps = () => window.JobzyApps;
   const connected = () => !!apps()?.connected();
@@ -117,12 +122,13 @@
     }
     for (const m of msgs) {
       if (m.role === 'user') {
-        parts.push(`<div class="az-msg az-me"><div class="az-bubble">${esc(m.text).replace(/\n/g, '<br>')}</div>
-          ${m.jobs?.length ? `<div class="az-jobs">${m.jobs.map(jobChip).join('')}</div>` : ''}
-          <span class="az-time">${when(m.at)}</span></div>`);
+        const meta = m.failed ? `<span class="az-time az-failed">Not sent · <button type="button" class="az-retry" data-id="${esc(m.id)}">Retry</button></span>`
+          : m.sending ? '<span class="az-time">Sending…</span>' : `<span class="az-time">${when(m.at)}</span>`;
+        parts.push(`<div class="az-msg az-me${m.failed ? ' az-me-failed' : ''}"><div class="az-bubble">${esc(m.text).replace(/\n/g, '<br>')}</div>
+          ${m.jobs?.length ? `<div class="az-jobs">${m.jobs.map(jobChip).join('')}</div>` : ''}${meta}</div>`);
       } else {
         const trail = Array.isArray(m.trail) && m.trail.length ? `<details class="az-trail"><summary><svg class="az-chev" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22 6 12 7.4 10.6 16 19.2 24.6 10.6 26 12z"/></svg><span>Show thinking · ${m.trail.length} step${m.trail.length === 1 ? '' : 's'}${m.took_s ? ` · ${m.took_s}s` : ''}</span></summary>${trailList(m.trail, false)}</details>` : '';
-        parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}">${AVATAR('sm')}<span class="az-name">Azyaz</span>
+        parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}${m.stopped ? ' az-stopped' : ''}">${AVATAR('sm')}<span class="az-name">Azyaz</span>
           ${trail}<div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}</span></div>`);
       }
     }
@@ -170,10 +176,12 @@
     const on = connected() && loaded;
     $('azCompose').hidden = !connected();
     const waiting = !!thread.pending;
-    $('azSend').disabled = !on || waiting || busy;
+    const btn = $('azSend'), mode = waiting ? 'stop' : 'send';
+    if (btn.dataset.mode !== mode) { btn.dataset.mode = mode; btn.innerHTML = waiting ? BTN_STOP : BTN_SEND; btn.setAttribute('kind', waiting ? 'secondary' : 'primary'); }
+    btn.disabled = !on || busy;
     $('azInput').disabled = !on || busy;
     $('azNew').hidden = !on || !(thread.messages || []).length;
-    $('azHint').textContent = waiting ? 'Azyaz is replying. You can type your next message.' : 'Enter to send · Shift+Enter for a new line';
+    $('azHint').textContent = waiting ? 'Azyaz is replying · Stop cancels the run on GitHub' : 'Enter to send · Shift+Enter for a new line';
   }
   function renderAll() { renderMessages(); renderAttach(); renderCompose(); }
 
@@ -192,9 +200,13 @@
     if (thread.pending) startPolling();
   }
   function stopPolling() { clearInterval(pollTimer); clearInterval(tickTimer); pollTimer = tickTimer = null; }
+  function startTicker() {
+    clearInterval(tickTimer);
+    tickTimer = setInterval(() => { const w = document.querySelector('#azMsgs .az-wait-text'); if (w) w.textContent = waitText(); }, 1000);
+  }
   function startPolling() {
     stopPolling();
-    tickTimer = setInterval(() => { const w = document.querySelector('#azMsgs .az-wait-text'); if (w) w.textContent = waitText(); }, 1000);
+    startTicker();
     pollTimer = setInterval(async () => {
       try {
         if (thread.pending) {
@@ -239,41 +251,90 @@
     } catch { return ''; }
   }
 
-  async function send(textArg) {
+  // Send: the message shows at once; saving it and starting the GitHub run happen in the background.
+  async function send(textArg, retryOf) {
     const text = (textArg ?? $('azInput').value ?? '').trim();
-    if (!text || busy || thread.pending || !connected()) return;
-    busy = true; renderCompose();
+    if (!text || thread.pending || !connected() || !loaded) return;
     const id = `u-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const at = new Date().toISOString();
-    const jobs = await Promise.all(attached.map(async (j) => ({
-      id: j.id, title: j.title, company: j.company, role: j.role, locations: j.locations || [], remote: !!j.remote,
-      salary: j.salary || '', experience: j.exp?.text || '', posted: j.posted_at || j.first_seen || '', apply_url: j.apply_url || j.job_page || '',
-      jd_text: await jdText(j),
-    })));
-    const msg = { id, role: 'user', text, at, ...(jobs.length ? { jobs } : {}) };
+    const prev = retryOf ? failed.get(retryOf) : null;
+    const jobsSrc = prev ? [] : attached.slice();
+    if (retryOf) { thread.messages = thread.messages.filter((m) => m.id !== retryOf); failed.delete(retryOf); }
+    const shown = { id, role: 'user', text, at, sending: true,
+      jobs: prev ? prev.jobs.map(({ id: jid, title, company }) => ({ id: jid, title, company })) : jobsSrc.map(({ id: jid, title, company }) => ({ id: jid, title, company })) };
+    if (!shown.jobs.length) delete shown.jobs;
+    thread.messages = [...(thread.messages || []), shown];
+    thread.pending = { id, at };
+    live = { id, items: [{ kind: 'step', text: 'Sending to GitHub' }] };
+    sendingId = id; stopRequested = null;
+    if (textArg == null) { $('azInput').value = ''; $('azInput').updateComplete?.then(() => requestAnimationFrame(grow)); }
+    attached = [];
+    renderAll(); startTicker();
+    let jobs = [];
     try {
-      const saved = await apps().updateFile(THREAD, (t) => {
+      jobs = prev ? prev.jobs : await Promise.all(jobsSrc.map(async (j) => ({
+        id: j.id, title: j.title, company: j.company, role: j.role, locations: j.locations || [], remote: !!j.remote,
+        salary: j.salary || '', experience: j.exp?.text || '', posted: j.posted_at || j.first_seen || '', apply_url: j.apply_url || j.job_page || '',
+        jd_text: await jdText(j),
+      })));
+      const msg = { id, role: 'user', text, at, ...(jobs.length ? { jobs } : {}) };
+      await apps().updateFile(THREAD, (t) => {
         const cur = { messages: [], pending: null, ...(t || {}) };
-        return { ...cur, messages: [...(cur.messages || []), msg].slice(-200), pending: { id, at }, updated_at: at };
+        return { ...cur, messages: [...(cur.messages || []).filter((m) => m.id !== id), msg].slice(-200), pending: { id, at }, updated_at: at };
       }, 'Azyaz: new message');
-      thread = saved.json;
+      shown.sending = false;
+      if (stopRequested === id) { await apps().updateFile(THREAD, (t) => ({ ...(t || {}), pending: null }), 'Azyaz: stopped').catch(() => {}); return; }
       try {
         await apps().gh('actions/workflows/azyaz.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { message_id: id } }) });
       } catch (e) {
-        await apps().updateFile(THREAD, (t) => ({ ...(t || {}), pending: null }), 'Azyaz: message not sent').catch(() => {});
-        thread.pending = null;
+        // Not started: take the message back out so the saved chat stays clean, and offer Retry here.
+        await apps().updateFile(THREAD, (t) => ({ ...(t || {}), pending: null, messages: ((t || {}).messages || []).filter((m) => m.id !== id) }), 'Azyaz: message not sent').catch(() => {});
         throw Object.assign(e, { dispatch: true });
       }
-      $('azInput').value = ''; $('azInput').updateComplete?.then(() => requestAnimationFrame(grow));
-      attached = [];
+      if (live.id === id) live.items = [{ kind: 'step', text: 'Waiting for GitHub to start the run' }];
+      renderMessages();
       startPolling();
     } catch (e) {
+      if (stopRequested === id) return;
+      stopPolling();
+      thread.pending = null; live = { id: null, items: [] };
+      shown.sending = false; shown.failed = true;
+      failed.set(id, { text, jobs });
       const why = e.status === 404 && e.dispatch ? 'The "Azyaz chat" workflow isn\'t in your private repository yet.'
         : e.status === 403 ? 'The GitHub token needs "Contents: Read and write" and "Actions: Read and write".'
-        : e.status === 401 ? 'The GitHub token was rejected. Reconnect in Applications.' : String(e.message || e);
+        : e.status === 401 ? 'The GitHub token was rejected. Reconnect in Applications.'
+        : e.status >= 500 || !e.status ? "GitHub didn't respond. Press Retry in a moment." : String(e.message || e);
       toast('error', "Couldn't send to Azyaz", why);
+      renderAll();
     } finally {
-      busy = false; renderAll();
+      if (sendingId === id) sendingId = null;
+    }
+  }
+
+  // Stop: cancels the GitHub run for the message Azyaz is working on (a run can't be paused, only stopped).
+  async function stop() {
+    if (!thread.pending) return;
+    const pid = thread.pending.id, since = new Date(thread.pending.at).getTime() - 60000;
+    stopRequested = pid;
+    stopPolling();
+    const note = { id: `a-stop-${Date.now().toString(36)}`, role: 'azyaz', reply_to: pid, at: new Date().toISOString(), stopped: true, text: 'Stopped.',
+      ...(live.id === pid && live.items.length > 1 ? { trail: live.items.map(({ kind, text }) => ({ kind, text })) } : {}) };
+    thread.pending = null; thread.messages = [...thread.messages, note];
+    live = { id: null, items: [] };
+    renderAll();
+    if (sendingId === pid) return; // send() sees stopRequested and doesn't start the run
+    apps().updateFile(THREAD, (t) => ({ ...(t || {}), pending: null, messages: [...((t || {}).messages || []).filter((m) => m.id !== note.id), note].slice(-200) }), 'Azyaz: stopped').catch(() => {});
+    // The run may take a few seconds to appear, so look again shortly after.
+    for (const wait of [0, 3000, 8000]) {
+      await sleep(wait);
+      try {
+        const r = await apps().gh('actions/workflows/azyaz.yml/runs?per_page=5&event=workflow_dispatch');
+        for (const run of r?.workflow_runs || []) {
+          if (['queued', 'in_progress', 'waiting', 'requested', 'pending'].includes(run.status) && new Date(run.created_at).getTime() >= since) {
+            await apps().gh(`actions/runs/${run.id}/cancel`, { method: 'POST' }).catch(() => {});
+          }
+        }
+      } catch { /* keep trying */ }
     }
   }
 
@@ -368,7 +429,7 @@
     $('azToggle').addEventListener('click', () => (isOpen() ? close() : open()));
     $('azClose').addEventListener('click', () => { close(); $('azToggle').focus(); });
     $('azNew').addEventListener('click', newChat);
-    $('azSend').addEventListener('click', () => send());
+    $('azSend').addEventListener('click', () => (thread.pending ? stop() : send()));
     setWidth(width, false); wireResizer(); styleInput();
     $('azInput').addEventListener('input', grow);
     $('azInput').addEventListener('keydown', (e) => {
@@ -382,6 +443,8 @@
     $('azMsgs').addEventListener('click', (e) => {
       const s = e.target.closest('.az-sugg');
       if (s) { send(s.textContent.trim()); return; }
+      const rt = e.target.closest('.az-retry');
+      if (rt) { const f = failed.get(rt.dataset.id); if (f) send(f.text, rt.dataset.id); return; }
       const a = e.target.closest('.az-job');
       if (a) { e.preventDefault(); window.JobzyJobs?.open(a.dataset.job); return; }
       if (e.target.closest('#azConnect') && window.matchMedia('(max-width:1056px)').matches) close();
