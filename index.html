@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/carbon.css?v=fc867f7e">
 <script defer src="assets/carbon.js?v=365f11d6"></script>
 <script defer src="assets/places.js?v=b3046992"></script>
-<script defer src="assets/applications.js?v=t1"></script>
+<script defer src="assets/applications.js?v=t2"></script>
 <script defer src="assets/azyaz.js?v=az8"></script>
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
@@ -402,7 +402,19 @@ body.az-resizing *{pointer-events:none}
 .board-wrap{flex:1;min-height:0;overflow:auto;padding:0 clamp(16px,3vw,32px) 24px}
 /* Applications table (Carbon data table look) */
 .board{border:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01);overflow-x:auto}
-.atable-bar{display:flex;justify-content:flex-end;padding:0 0 8px}
+.atable-bar{position:relative;display:flex;justify-content:flex-end;align-items:center;min-height:48px;padding:0 0 8px}
+/* Carbon batch-actions bar: replaces the toolbar while rows are ticked */
+.batch{position:absolute;inset:0 0 8px 0;display:flex;align-items:center;justify-content:space-between;background:var(--cds-background-brand,#0f62fe);color:var(--cds-text-on-color,#fff);font-size:14px;line-height:18px;letter-spacing:.16px}
+.batch[hidden]{display:none}
+.batch > span:first-child{padding:0 16px}
+.batch-actions{display:flex;height:100%}
+.batch-actions cds-button svg{fill:currentColor}
+.atable .c-check{width:48px;padding:0 0 0 16px}
+.atable .c-check cds-checkbox{display:block;margin:0}
+.atable .c-del{width:48px;padding:0 8px 0 0;text-align:right}
+.atable .c-del svg{fill:var(--cds-icon-secondary)}
+.atable tr.sel td{background:var(--cds-layer-selected-01)}
+.del-body{margin:0;font-size:14px;line-height:20px;letter-spacing:.16px}
 .atable{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;letter-spacing:.16px}
 .atable thead th{position:sticky;top:0;z-index:1;text-align:left;font-weight:600;padding:12px 16px;background:var(--cds-layer-accent-01);color:var(--cds-text-primary);white-space:nowrap}
 .atable td{padding:8px 16px;border-top:1px solid var(--cds-border-subtle-01);vertical-align:middle;color:var(--cds-text-secondary)}
@@ -476,7 +488,16 @@ body.az-resizing *{pointer-events:none}
     <cds-button kind="primary" id="appsConnectBtn">Connect</cds-button>
   </cds-tile>
   <div class="board-wrap" id="appsBoardWrap">
-    <div class="atable-bar"><cds-select id="appsFilter" size="sm" inline label-text="Show" value="all"></cds-select></div>
+    <div class="atable-bar">
+      <cds-select id="appsFilter" size="sm" inline label-text="Show" value="all"></cds-select>
+      <div class="batch" id="appsBatch" role="region" aria-label="Selected applications" hidden>
+        <span id="appsBatchCount" aria-live="polite">0 selected</span>
+        <span class="batch-actions">
+          <cds-button kind="primary" size="md" id="appsBatchDelete">Delete<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 12H14V24H12z"/><path d="M18 12H20V24H18z"/><path d="M4,6V8H6V28a2,2,0,0,0,2,2H24a2,2,0,0,0,2-2V8h2V6ZM8,28V8H24V28Z"/><path d="M12 2H20V4H12z"/></svg></cds-button>
+          <cds-button kind="primary" size="md" id="appsBatchCancel">Cancel</cds-button>
+        </span>
+      </div>
+    </div>
     <div class="board" id="board"></div>
   </div>
 </section>
@@ -489,9 +510,22 @@ body.az-resizing *{pointer-events:none}
   </cds-modal-header>
   <cds-modal-body id="am-body"></cds-modal-body>
   <cds-modal-footer>
+    <cds-modal-footer-button kind="danger--ghost" id="am-delete">Delete</cds-modal-footer-button>
     <cds-modal-footer-button kind="ghost" id="am-skip">Skip</cds-modal-footer-button>
     <cds-modal-footer-button kind="secondary" id="am-save">Save edits</cds-modal-footer-button>
     <cds-modal-footer-button kind="primary" id="am-approve">Approve</cds-modal-footer-button>
+  </cds-modal-footer>
+</cds-modal>
+<cds-modal id="delModal" size="sm" danger aria-label="Delete applications">
+  <cds-modal-header>
+    <cds-modal-close-button></cds-modal-close-button>
+    <cds-modal-label>Applications</cds-modal-label>
+    <cds-modal-heading id="delHeading">Delete?</cds-modal-heading>
+  </cds-modal-header>
+  <cds-modal-body><p id="delBody" class="del-body"></p></cds-modal-body>
+  <cds-modal-footer>
+    <cds-modal-footer-button kind="secondary" id="delCancel">Cancel</cds-modal-footer-button>
+    <cds-modal-footer-button kind="danger" id="delConfirm">Delete</cds-modal-footer-button>
   </cds-modal-footer>
 </cds-modal>
 <div id="toasts" aria-live="polite"></div>

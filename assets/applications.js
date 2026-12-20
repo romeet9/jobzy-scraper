@@ -23,6 +23,8 @@
   ];
   const ORDER = Object.fromEntries(STATUSES.map(([k], i) => [k, i]));
   let filter = 'all';
+  const selected = new Set(); // application ids ticked in the table
+  const TRASH = (size = 16) => `<svg slot="icon" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 12H14V24H12z"/><path d="M18 12H20V24H18z"/><path d="M4,6V8H6V28a2,2,0,0,0,2,2H24a2,2,0,0,0,2-2V8h2V6ZM8,28V8H24V28Z"/><path d="M12 2H20V4H12z"/></svg>`;
   const PLATFORM = { greenhouse: 'Greenhouse', ashby: 'Ashby', lever: 'Lever', workday: 'Workday', yc: 'YC', linkedin: 'LinkedIn', other: 'Company site' };
   const PLATFORM_TAG = { greenhouse: 'green', ashby: 'purple', lever: 'teal', workday: 'cyan', yc: 'warm-gray', linkedin: 'blue', other: 'gray' };
   const fileId = (jobId) => jobId.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 90);
@@ -128,14 +130,79 @@
       .sort((a, b) => (ORDER[a.status] ?? 99) - (ORDER[b.status] ?? 99) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
     $('board').innerHTML = rows.length ? `
       <table class="atable">
-        <thead><tr><th scope="col">Role</th><th scope="col" class="c-status">Status</th><th scope="col">Applies through</th><th scope="col" class="c-loc">Location</th><th scope="col">Experience</th><th scope="col">Checks</th><th scope="col" class="c-upd">Updated</th></tr></thead>
+        <thead><tr><th scope="col" class="c-check"><cds-checkbox class="pick-all" hide-label${rows.length && rows.every((r) => selected.has(r.id)) ? ' checked' : rows.some((r) => selected.has(r.id)) ? ' indeterminate' : ''}>Select all shown</cds-checkbox></th><th scope="col">Role</th><th scope="col" class="c-status">Status</th><th scope="col">Applies through</th><th scope="col" class="c-loc">Location</th><th scope="col">Experience</th><th scope="col">Checks</th><th scope="col" class="c-upd">Updated</th><th scope="col" class="c-del" aria-label="Delete"></th></tr></thead>
         <tbody>${rows.map(row).join('')}</tbody>
       </table>` : `<p class="atable-empty">${index.length ? 'Nothing with this status.' : 'No applications yet.'}</p>`;
+    renderBatch();
+  }
+  function renderBatch() {
+    for (const id of [...selected]) if (!index.some((x) => x.id === id)) selected.delete(id);
+    const n = selected.size;
+    $('appsBatch').hidden = !n;
+    $('appsBatchCount').textContent = `${n} selected`;
+  }
+  function syncChecks() {
+    const boxes = [...document.querySelectorAll('#board cds-checkbox.pick')];
+    boxes.forEach((b) => { const on = selected.has(b.dataset.app); b.checked = on; b.closest('tr').classList.toggle('sel', on); });
+    const all = document.querySelector('#board cds-checkbox.pick-all');
+    if (all) { const k = boxes.filter((b) => b.checked).length; all.checked = !!boxes.length && k === boxes.length; all.indeterminate = k > 0 && k < boxes.length; }
+    renderBatch();
+  }
+
+  // ---------- Delete (one commit for any number of applications) ----------
+  let pendingDelete = [];
+  function askDelete(ids) {
+    pendingDelete = ids.filter((id) => index.some((x) => x.id === id));
+    if (!pendingDelete.length) return;
+    const one = pendingDelete.length === 1 ? index.find((x) => x.id === pendingDelete[0]) : null;
+    $('delHeading').textContent = one ? `Delete ${one.title} at ${one.company}?` : `Delete ${pendingDelete.length} applications?`;
+    $('delBody').textContent = `This removes ${one ? 'its' : 'their'} drafted answers, cover note and tailored resume from your private repository. Jobzy won't draft ${one ? 'this role' : 'these roles'} again by itself; "Draft answers" on a job still works. GitHub keeps the old files in the repository's history.`;
+    $('delConfirm').textContent = pendingDelete.length === 1 ? 'Delete' : `Delete ${pendingDelete.length}`;
+    $('delModal').open = true;
+  }
+  async function deleteApps(ids) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ref = await gh('git/ref/heads/main');
+      const base = await gh(`git/commits/${ref.object.sha}`);
+      const tree = await gh(`git/trees/${base.tree.sha}?recursive=1`);
+      const doomed = tree.tree.filter((t) => t.type === 'blob' && ids.some((id) =>
+        t.path === `applications/${id}.json` || t.path === `resumes/${id}.json` || t.path.startsWith(`resumes/${id}/`)));
+      const idx = (await getFile('applications/index.json')).json || [];
+      let gone = [];
+      try { gone = (await getFile('deleted.json')).json || []; } catch (e) { if (e.status !== 404) throw e; }
+      const entries = [
+        ...doomed.map((t) => ({ path: t.path, mode: '100644', type: 'blob', sha: null })),
+        { path: 'applications/index.json', mode: '100644', type: 'blob', content: JSON.stringify(idx.filter((x) => !ids.includes(x.id)), null, 2) + '\n' },
+        { path: 'deleted.json', mode: '100644', type: 'blob', content: JSON.stringify([...new Set([...gone, ...ids])], null, 2) + '\n' },
+      ];
+      const t = await gh('git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree: entries }) });
+      const names = ids.map((id) => index.find((x) => x.id === id)?.company || id);
+      const c = await gh('git/commits', { method: 'POST', body: JSON.stringify({ message: `Delete ${ids.length === 1 ? 'application' : `${ids.length} applications`}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? '…' : ''}`, tree: t.sha, parents: [ref.object.sha] }) });
+      try { await gh('git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) }); return; }
+      catch (e) { if (e.status !== 422 || attempt) throw e; } // the branch moved meanwhile: start again on top of it
+    }
+  }
+  async function confirmDelete() {
+    const ids = pendingDelete; if (!ids.length) return;
+    const btn = $('delConfirm'); btn.disabled = true;
+    const before = index.slice();
+    try {
+      await deleteApps(ids);
+      index = index.filter((x) => !ids.includes(x.id)); ids.forEach((id) => selected.delete(id));
+      $('delModal').open = false;
+      if (current && ids.includes(current.app.id)) { $('appModal').open = false; current = null; }
+      renderBoard(); window.Jobzy?.rerender?.();
+      toast('success', ids.length === 1 ? 'Application deleted' : `${ids.length} applications deleted`);
+    } catch (e) {
+      index = before; renderBoard();
+      toast('error', "Couldn't delete", e.status === 403 || e.status === 404 ? 'The token needs "Contents: Read and write" on your private repository.' : "GitHub didn't respond. Try again in a moment.");
+    } finally { btn.disabled = false; }
   }
   function row(it) {
     const exp = it.exp ? (it.exp.max ? `${it.exp.min}–${it.exp.max} yrs` : `${it.exp.min}+ yrs`) : 'Not stated';
     const upd = it.updated_at ? new Date(it.updated_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-    return `<tr data-app="${esc(it.id)}" class="st-${esc(it.status)}">
+    return `<tr data-app="${esc(it.id)}" class="st-${esc(it.status)}${selected.has(it.id) ? ' sel' : ''}">
+      <td class="c-check"><cds-checkbox class="pick" data-app="${esc(it.id)}" hide-label${selected.has(it.id) ? ' checked' : ''}>Select ${esc(it.title)} at ${esc(it.company)}</cds-checkbox></td>
       <td><button class="a-role" data-open="${esc(it.id)}"><span class="a-title">${esc(it.title)}</span><span class="a-co">${esc(it.company)}</span></button></td>
       <td class="c-status"><cds-select class="st" data-app="${esc(it.id)}" size="sm" hide-label label-text="Status for ${esc(it.title)} at ${esc(it.company)}" value="${esc(it.status)}">
         ${STATUSES.map(([k, l]) => `<cds-select-item value="${k}"${k === it.status ? ' selected' : ''}>${esc(l)}</cds-select-item>`).join('')}
@@ -145,6 +212,7 @@
       <td>${esc(exp)}</td>
       <td>${it.flags ? `<cds-tag size="sm" type="red">${it.flags} to check</cds-tag>` : '<span class="a-ok">None</span>'}</td>
       <td class="c-upd">${esc(upd)}</td>
+      <td class="c-del"><cds-icon-button class="del" data-app="${esc(it.id)}" kind="ghost" size="sm" align="left">${TRASH()}<span slot="tooltip-content">Delete</span></cds-icon-button></td>
     </tr>`;
   }
 
@@ -266,7 +334,8 @@
     });
     // Table: the role opens the pop-up; the status dropdown changes the status right away.
     $('board').addEventListener('click', (e) => {
-      if (e.target.closest('cds-select')) return;
+      if (e.target.closest('cds-select, cds-checkbox, .c-check')) return;
+      const del = e.target.closest('cds-icon-button.del'); if (del) { askDelete([del.dataset.app]); return; }
       const r = e.target.closest('tr[data-app]'); if (r) openApp(r.dataset.app);
     });
     $('board').addEventListener('cds-select-selected', (e) => {
@@ -276,6 +345,18 @@
       if (status === 'approved' && it.flags) { toast('warning', 'Check flagged answers first', 'Open it, fix the answers marked in yellow, then approve.'); sel.value = it.status; return; }
       move(id, status, `Status: ${statusLabel(status)}`);
     });
+    $('board').addEventListener('cds-checkbox-changed', (e) => {
+      const box = e.target.closest('cds-checkbox'); if (!box) return;
+      const on = e.detail?.checked ?? box.checked;
+      if (box.classList.contains('pick-all')) document.querySelectorAll('#board cds-checkbox.pick').forEach((b) => (on ? selected.add(b.dataset.app) : selected.delete(b.dataset.app)));
+      else if (on) selected.add(box.dataset.app); else selected.delete(box.dataset.app);
+      syncChecks();
+    });
+    $('appsBatchDelete').addEventListener('click', () => askDelete([...selected]));
+    $('appsBatchCancel').addEventListener('click', () => { selected.clear(); syncChecks(); });
+    $('delConfirm').addEventListener('click', confirmDelete);
+    $('delCancel').addEventListener('click', () => { $('delModal').open = false; });
+    $('am-delete').addEventListener('click', () => { if (current) askDelete([current.app.id]); });
     $('appsFilter').addEventListener('cds-select-selected', (e) => { filter = e.detail?.value ?? e.target.value; renderBoard(); });
     $('am-save').addEventListener('click', async () => { if (await saveCurrent(null, 'Edited answers')) toast('success', 'Saved'); });
     $('am-approve').addEventListener('click', async () => { if (await saveCurrent('approved', 'Approved')) { $('appModal').open = false; toast('success', 'Approved', 'It\'s in Ready to apply.'); } });
