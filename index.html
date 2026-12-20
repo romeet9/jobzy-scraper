@@ -60,7 +60,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <style>
   .app{position:fixed;top:48px;left:0;right:0;bottom:0}
   .side{display:flex;flex-direction:column;background:var(--cds-layer-01);min-height:0;
-    position:fixed;z-index:8001;left:50%;bottom:calc(24px + 64px + 8px);width:min(720px,calc(100vw - 48px));max-height:min(calc(100dvh - 48px - 120px),760px);
+    position:fixed;z-index:8001;left:50%;bottom:calc(24px + 64px + 8px);width:min(880px,calc(100vw - 48px));max-height:min(calc(100dvh - 48px - 120px),760px);
     border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow);
     transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:transform .15s cubic-bezier(.2,0,.38,.9),opacity .15s,visibility 0s linear .15s}
   .side.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .15s cubic-bezier(0,0,.38,.9),opacity .15s}
@@ -68,6 +68,9 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .side-head h2{font-size:20px;line-height:28px;font-weight:400;margin:0}
   .side-head .acts{display:flex;align-items:center}
   .side-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
+  /* Desktop: filter sections in two columns (Role | Location, Experience | Backed by). */
+  #acc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  #acc > cds-accordion-item:nth-child(even){border-inline-start:1px solid var(--cds-border-subtle-01)}
   .side-foot{display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01)}
   /* Carbon accordion: even 16px padding inside each section (Carbon's default leaves 25% empty on the right). */
   .side cds-accordion-item::part(content){padding-inline:16px !important;padding-block:4px 16px !important}
@@ -242,6 +245,8 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <style>
   /* ---------- Mobile and small tablets: filters in a bottom bar + bottom sheet ---------- */
   @media(max-width:1056px){
+    #acc{display:block}
+    #acc > cds-accordion-item:nth-child(even){border-inline-start:0}
     .list{padding-bottom:calc(72px + 16px + env(safe-area-inset-bottom))}
     .list-inner{padding:24px 16px 32px}
     .listhead h1{font-size:28px;line-height:36px}
