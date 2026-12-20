@@ -155,7 +155,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <div class="scrim" id="scrim"></div>
 
   <style>
-  .list{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(24px + 64px + 24px)}
+  .list{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(var(--fade-h,144px) + 8px)}
   .list-inner{max-width:1120px;margin:0 auto;padding:32px clamp(16px,3vw,48px) 32px}
   .listhead h1{font-size:32px;line-height:40px;font-weight:300;margin:0 0 8px;text-wrap:balance}
   .listhead p{margin:0;font-size:14px;line-height:20px;color:var(--cds-text-secondary);max-width:80ch}
@@ -193,6 +193,15 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .skel{padding:24px;background:var(--cds-layer-01)}
   #pager{margin-top:24px}
   #empty{margin-top:24px}
+  /* Bottom of the viewport: progressive blur + fade behind the dock, so cards soften as they scroll under it.
+     Stacked layers each blur more and cover less height, which makes the blur ramp up smoothly. */
+  .edge-fade{position:fixed;left:0;right:var(--sbw,0px);bottom:0;height:var(--fade-h,144px);z-index:6999;pointer-events:none}
+  .edge-fade > i{position:absolute;inset:0;display:block}
+  .edge-fade > i:nth-child(1){backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);mask-image:linear-gradient(to top,#000 0%,#000 55%,transparent 100%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 55%,transparent 100%)}
+  .edge-fade > i:nth-child(2){backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);mask-image:linear-gradient(to top,#000 0%,#000 35%,transparent 75%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 35%,transparent 75%)}
+  .edge-fade > i:nth-child(3){backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:linear-gradient(to top,#000 0%,#000 15%,transparent 50%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 15%,transparent 50%)}
+  .edge-fade::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--cds-background) 0%,color-mix(in srgb,var(--cds-background) 70%,transparent) 35%,transparent 100%)}
+  @media (prefers-reduced-transparency:reduce){.edge-fade > i{display:none}}
   /* Floating dock: search + Filters, centred at the bottom of the screen */
   .bottombar{position:fixed;z-index:8002;left:50%;bottom:24px;transform:translateX(-50%);width:min(640px,calc(100vw - 48px));
     display:flex;align-items:center;gap:8px;padding:8px;background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow)}
@@ -236,6 +245,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
     </div>
   </main>
 
+  <div class="edge-fade" aria-hidden="true"><i></i><i></i><i></i></div>
   <nav class="bottombar" aria-label="Search and filters">
     <cds-search id="q" size="lg" label-text="Search roles" placeholder="Search title, company or city"></cds-search>
     <cds-button kind="primary" size="lg" id="openSheet" aria-controls="side" aria-expanded="false">
@@ -248,6 +258,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   @media(max-width:1056px){
     #acc{display:block}
     #acc > .fsec:nth-child(even){border-inline-start:0}
+    .app{--fade-h:calc(112px + env(safe-area-inset-bottom))}
     .list{padding-bottom:calc(72px + 16px + env(safe-area-inset-bottom))}
     .list-inner{padding:24px 16px 32px}
     .listhead h1{font-size:28px;line-height:36px}
@@ -744,6 +755,9 @@ document.addEventListener('click', (e) => {
 
 // ---------- Filters ----------
 const toTop = () => { $('list').scrollTop = 0; };
+// The bottom fade stops at the list's scrollbar so the scrollbar stays crisp.
+const setSbw = () => $('app').style.setProperty('--sbw', `${$('list').offsetWidth - $('list').clientWidth}px`);
+addEventListener('resize', setSbw); requestAnimationFrame(setSbw);
 // The job list never scrolls sideways (a menu focusing its items could otherwise nudge it).
 $('list').addEventListener('scroll', () => { if ($('list').scrollLeft) $('list').scrollLeft = 0; }, { passive: true });
 const update = (patch) => { Object.assign(state, { start: 0 }, patch); render(); if (!sheetOpen()) toTop(); };
