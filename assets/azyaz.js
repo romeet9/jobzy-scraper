@@ -20,12 +20,17 @@
   let attached = []; // jobs queued for the next message
   let pollTimer = null, tickTimer = null, loaded = false, busy = false;
 
+  const AVATAR = (size) => `<span class="az-avatar${size ? ' ' + size : ''}" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M16,31c-1.6543,0-3-1.3457-3-3,0-1.3037.8359-2.416,2-2.8291v-4.6104c-.1479-.0859-.2876-.1914-.4141-.3184l-.7012-.7012-3.1738,3.1748c.1855.3896.2891.8252.2891,1.2842,0,1.6543-1.3457,3-3,3s-3-1.3457-3-3,1.3457-3,3-3c.4658,0,.9072.1064,1.3008.2969l3.1694-3.1699-.7129-.7129c-.1265-.126-.2324-.2656-.3179-.4141h-4.6108c-.4126,1.1641-1.5249,2-2.8286,2-1.6543,0-3-1.3457-3-3s1.3457-3,3-3c1.3037,0,2.416.8359,2.8286,2h4.6104c.0859-.1479.1919-.2876.3184-.4141l.7061-.7061-3.1719-3.1724c-.3916.1875-.8296.2925-1.2915.2925-1.6543,0-3-1.3457-3-3s1.3457-3,3-3,3,1.3457,3,3c0,.4629-.1055.9019-.2935,1.2939l3.1709,3.1719.7085-.7085c.1265-.1265.2661-.2324.4141-.3184v-4.6104c-1.1641-.4126-2-1.5249-2-2.8286,0-1.6543,1.3457-3,3-3s3,1.3457,3,3c0,1.3037-.8359,2.416-2,2.8286v4.6104c.1484.0859.2871.1919.4141.3184l.7129.7129,3.1699-3.1694c-.1904-.3936-.2969-.835-.2969-1.3008,0-1.6543,1.3457-3,3-3s3,1.3457,3,3-1.3457,3-3,3c-.459,0-.8945-.1035-1.2842-.2891l-3.1748,3.1738.7012.7012c.127.1265.2324.2661.3184.4141h4.6104c.4131-1.1641,1.5254-2,2.8291-2,1.6543,0,3,1.3457,3,3s-1.3457,3-3,3c-1.3037,0-2.416-.8359-2.8291-2h-4.6104c-.0859.1484-.1914.2871-.3184.4141l-.708.708,3.1719,3.1719c.3916-.1885.8311-.2939,1.2939-.2939,1.6543,0,3,1.3457,3,3s-1.3457,3-3,3-3-1.3457-3-3c0-.4619.1045-.9004.292-1.291l-3.1719-3.1729-.7061.7061c-.127.127-.2656.2324-.4141.3184v4.6104c1.1641.4131,2,1.5254,2,2.8291,0,1.6543-1.3457,3-3,3ZM16,27c-.5513,0-1,.4482-1,1s.4487,1,1,1,1-.4482,1-1-.4487-1-1-1ZM24,23c-.5518,0-1,.4482-1,1s.4482,1,1,1,1-.4482,1-1-.4482-1-1-1ZM8,23c-.5513,0-1,.4482-1,1s.4487,1,1,1,1-.4482,1-1-.4487-1-1-1ZM16,13.1714l-2.8286,2.8286,2.8286,2.8281,2.8281-2.8281-2.8281-2.8286ZM28,15c-.5518,0-1,.4487-1,1s.4482,1,1,1,1-.4487,1-1-.4482-1-1-1ZM4,15c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1ZM24,7c-.5518,0-1,.4487-1,1s.4482,1,1,1,1-.4487,1-1-.4482-1-1-1ZM8,7c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1ZM16,3c-.5513,0-1,.4487-1,1s.4487,1,1,1,1-.4487,1-1-.4487-1-1-1Z"/></svg></span>`;
+  const ARROW = '<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 6L16.57 7.39 24.15 15 4 15 4 17 24.15 17 16.57 24.57 18 26 28 16 18 6z"/></svg>';
+  const MIN_W = 320, DEF_W = 400;
+  const maxW = () => Math.max(MIN_W, Math.min(840, Math.round(innerWidth * 0.6)));
   const apps = () => window.JobzyApps;
   const connected = () => !!apps()?.connected();
 
   // ---------- open / close ----------
   const isOpen = () => document.body.classList.contains('az-open');
   function open(focus = true) {
+    requestAnimationFrame(() => { styleInput(); });
     document.body.classList.add('az-open');
     $('azyaz').hidden = false;
     $('azToggle').setAttribute('aria-expanded', 'true');
@@ -83,7 +88,7 @@
   function renderMessages() {
     const box = $('azMsgs');
     if (!connected()) {
-      box.innerHTML = `<div class="az-empty">
+      box.innerHTML = `<div class="az-empty">${AVATAR('lg')}
         <p class="az-empty-title">Connect to chat with Azyaz</p>
         <p class="az-empty-sub">Azyaz saves your conversation in your private repository and runs on your Claude subscription through GitHub, so it uses the same connection as Applications.</p>
         <cds-button kind="primary" size="md" id="azConnect" href="#applications">Connect in Applications</cds-button>
@@ -94,10 +99,10 @@
     const msgs = thread.messages || [];
     const parts = [];
     if (!msgs.length) {
-      parts.push(`<div class="az-empty">
+      parts.push(`<div class="az-empty">${AVATAR('lg')}
         <p class="az-empty-title">Hi Romeet, I'm Azyaz.</p>
         <p class="az-empty-sub">Ask me about today's jobs across every board, your applications, or a role you send me with "Send to Azyaz". Replies take about a minute.</p>
-        <div class="az-suggest">${SUGGESTIONS.map((s) => `<cds-button kind="tertiary" size="sm" class="az-sugg">${esc(s)}</cds-button>`).join('')}</div>
+        <div class="az-suggest">${SUGGESTIONS.map((s) => `<button type="button" class="az-sugg"><span>${esc(s)}</span>${ARROW}</button>`).join('')}</div>
       </div>`);
     }
     for (const m of msgs) {
@@ -106,12 +111,12 @@
           ${m.jobs?.length ? `<div class="az-jobs">${m.jobs.map(jobChip).join('')}</div>` : ''}
           <span class="az-time">${when(m.at)}</span></div>`);
       } else {
-        parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}"><span class="az-name">Azyaz</span>
+        parts.push(`<div class="az-msg az-bot${m.error ? ' az-err' : ''}">${AVATAR('sm')}<span class="az-name">Azyaz</span>
           <div class="az-text">${md(m.text)}</div><span class="az-time">${when(m.at)}</span></div>`);
       }
     }
     if (thread.pending) {
-      parts.push(`<div class="az-msg az-bot az-wait"><span class="az-name">Azyaz</span>
+      parts.push(`<div class="az-msg az-bot az-wait">${AVATAR('sm')}<span class="az-name">Azyaz</span>
         <cds-inline-loading status="active">${waitText()}</cds-inline-loading></div>`);
     }
     box.innerHTML = parts.join('');
@@ -137,7 +142,7 @@
     $('azSend').disabled = !on || waiting || busy;
     $('azInput').disabled = !on || busy;
     $('azNew').hidden = !on || !(thread.messages || []).length;
-    $('azHint').textContent = waiting ? 'Azyaz is replying. You can type your next message meanwhile.' : 'Enter to send · Shift+Enter for a new line';
+    $('azHint').textContent = waiting ? 'Azyaz is replying. You can type your next message.' : 'Enter to send · Shift+Enter for a new line';
   }
   function renderAll() { renderMessages(); renderAttach(); renderCompose(); }
 
@@ -218,7 +223,7 @@
         thread.pending = null;
         throw Object.assign(e, { dispatch: true });
       }
-      $('azInput').value = '';
+      $('azInput').value = ''; $('azInput').updateComplete?.then(() => requestAnimationFrame(grow));
       attached = [];
       startPolling();
     } catch (e) {
@@ -249,6 +254,60 @@
     t.addEventListener('cds-notification-closed', () => t.remove());
   }
 
+  // ---------- composer: Carbon text area inside one field box, growing with the text ----------
+  const inputSheet = new CSSStyleSheet();
+  inputSheet.replaceSync(`
+    .cds--text-area{resize:none;background:transparent;border:0;border-block-end:0;outline:none!important;box-shadow:none;
+      padding:12px 16px 4px;min-block-size:0;block-size:auto;max-block-size:200px;overflow-y:auto;font-size:14px;line-height:20px}
+    .cds--text-area__wrapper,.cds--text-area__label-wrapper{inline-size:100%}
+    .cds--text-area__label-wrapper{display:none}`);
+  const inner = () => $('azInput').shadowRoot?.querySelector('textarea');
+  function grow() {
+    const t = inner(); if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = `${Math.min(200, t.scrollHeight)}px`;
+  }
+  async function styleInput() {
+    await customElements.whenDefined('cds-textarea'); await $('azInput').updateComplete;
+    const sr = $('azInput').shadowRoot;
+    if (sr && !sr.adoptedStyleSheets.includes(inputSheet)) sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, inputSheet];
+    grow();
+  }
+
+  // ---------- width: drag the left edge (desktop) ----------
+  let width = Math.min(maxW(), Math.max(MIN_W, Number(store.get('jobzy.azyaz.w')) || DEF_W));
+  function setWidth(w, save = true) {
+    width = Math.min(maxW(), Math.max(MIN_W, Math.round(w)));
+    document.body.style.setProperty('--az-panel', `${width}px`);
+    const r = $('azResizer');
+    if (r) { r.setAttribute('aria-valuenow', String(width)); r.setAttribute('aria-valuemin', String(MIN_W)); r.setAttribute('aria-valuemax', String(maxW())); }
+    if (save) store.set('jobzy.azyaz.w', String(width));
+    window.dispatchEvent(new Event('resize'));
+  }
+  function wireResizer() {
+    const r = $('azResizer'); let startX = 0, startW = 0;
+    r.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); startX = e.clientX; startW = width;
+      r.setPointerCapture(e.pointerId); r.classList.add('dragging'); document.body.classList.add('az-resizing');
+    });
+    r.addEventListener('pointermove', (e) => { if (r.hasPointerCapture(e.pointerId)) setWidth(startW + (startX - e.clientX), false); });
+    const end = () => { r.classList.remove('dragging'); document.body.classList.remove('az-resizing'); store.set('jobzy.azyaz.w', String(width)); };
+    r.addEventListener('pointerup', end); r.addEventListener('pointercancel', end); r.addEventListener('lostpointercapture', end);
+    r.addEventListener('dblclick', () => setWidth(DEF_W));
+    r.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 64 : 16;
+      if (e.key === 'ArrowLeft') setWidth(width + step);
+      else if (e.key === 'ArrowRight') setWidth(width - step);
+      else if (e.key === 'Home') setWidth(MIN_W);
+      else if (e.key === 'End') setWidth(maxW());
+      else return;
+      e.preventDefault();
+    });
+    let last = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== last) { last = innerWidth; setWidth(width, false); } });
+  }
+
   // ---------- public: used by job cards and the job pop-up ----------
   window.JobzyAzyaz = {
     attach(job) {
@@ -269,6 +328,8 @@
     $('azClose').addEventListener('click', () => { close(); $('azToggle').focus(); });
     $('azNew').addEventListener('click', newChat);
     $('azSend').addEventListener('click', () => send());
+    setWidth(width, false); wireResizer(); styleInput();
+    $('azInput').addEventListener('input', grow);
     $('azInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     });
@@ -279,7 +340,7 @@
     });
     $('azMsgs').addEventListener('click', (e) => {
       const s = e.target.closest('.az-sugg');
-      if (s) { $('azInput').value = s.textContent.trim(); send(); return; }
+      if (s) { send(s.textContent.trim()); return; }
       const a = e.target.closest('.az-job');
       if (a) { e.preventDefault(); window.JobzyJobs?.open(a.dataset.job); return; }
       if (e.target.closest('#azConnect') && window.matchMedia('(max-width:1056px)').matches) close();
