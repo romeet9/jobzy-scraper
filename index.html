@@ -104,6 +104,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
           <span slot="title" class="sec-title">Location<cds-tag size="sm" type="high-contrast" id="b-loc" hidden></cds-tag></span>
           <div class="field">
             <cds-multi-select id="loc" filterable title-text="Cities or countries" label="Type or choose" selection-feedback="top-after-reopen" clear-selection-label="Clear selected locations"></cds-multi-select>
+            <div class="tags loc-tags" id="locTags" aria-label="Selected locations"></div>
           </div>
           <div class="field">
             <cds-toggle id="remote" label-text="Remote roles only" label-a="On" label-b="Off" size="sm"></cds-toggle>
@@ -150,7 +151,7 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <div class="scrim" id="scrim"></div>
 
   <style>
-  .list{position:absolute;inset:0;overflow-y:auto;padding-bottom:calc(24px + 64px + 24px)}
+  .list{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(24px + 64px + 24px)}
   .list-inner{max-width:1120px;margin:0 auto;padding:32px clamp(16px,3vw,48px) 32px}
   .listhead h1{font-size:32px;line-height:40px;font-weight:300;margin:0 0 8px;text-wrap:balance}
   .listhead p{margin:0;font-size:14px;line-height:20px;color:var(--cds-text-secondary);max-width:80ch}
@@ -158,7 +159,14 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 360px}
   .views{display:flex;align-items:center;gap:16px;flex:none}
   .views cds-dropdown{flex:none}
+  /* Sort and Posted menus sit at the right edge: open them aligned right so they never spill past the window
+     (Carbon's inline menu is at least 18rem wide, wider than its trigger). */
+  .views cds-dropdown::part(menu-body){inset-inline:auto 0}
   .chips cds-dismissible-tag{margin:0}
+  /* Selected location chips show the whole place name (Carbon caps tags at 13rem and truncates). */
+  .chips cds-dismissible-tag,.loc-tags cds-dismissible-tag{max-inline-size:100%}
+  .loc-tags{margin-top:8px}
+  .loc-tags:empty{display:none}
   .posts{display:flex;flex-direction:column;gap:1px;margin-top:16px;background:var(--cds-border-subtle-01);border:1px solid var(--cds-border-subtle-01)}
   .post{padding:24px !important}
   .title{all:unset;cursor:pointer;color:var(--cds-text-primary);font-size:20px;line-height:28px;text-wrap:balance}
@@ -629,6 +637,8 @@ function render() {
   $('listTitle').textContent = `${n} ${state.role ? ROLE_LABEL[state.role].toLowerCase() : 'design'} role${list.length === 1 ? '' : 's'}` + (locNames.length ? ` in ${locNames.length > 2 ? locNames.slice(0, 2).join(', ') + ` +${locNames.length - 2}` : locNames.join(' & ')}` : '');
   $('count').textContent = (list.length < total ? `Filtered from ${total.toLocaleString()} open roles` : 'Open roles') + ` at companies backed by Y Combinator, a16z, Sequoia, Lightspeed, Kleiner Perkins, Bessemer, General Catalyst and Accel · scan of ${fmtDate(state.data.updated_at)}`;
   $('chips').innerHTML = f.map(([k, label]) => `<cds-dismissible-tag size="md" type="high-contrast" data-k="${esc(k)}" text="${esc(label)}" dismiss-tooltip-label="Remove filter"></cds-dismissible-tag>`).join('') + (f.length > 1 ? '<cds-button kind="ghost" size="sm" id="chipsClear">Clear all</cds-button>' : '');
+  $('locTags').innerHTML = [...state.locs].map((v) => `<cds-dismissible-tag size="md" type="high-contrast" data-k="loc:${esc(v)}" text="${esc(placeName(v) || v)}" dismiss-tooltip-label="Remove location"></cds-dismissible-tag>`).join('');
+  fullTags($('chips')); fullTags($('locTags'));
   $('clear').hidden = !f.length;
   // Count of active filters on each section title
   const badge = (id, n) => { const t = $(id); t.hidden = !n; t.textContent = String(n); };
@@ -701,6 +711,8 @@ document.addEventListener('click', (e) => {
 
 // ---------- Filters ----------
 const toTop = () => { $('list').scrollTop = 0; };
+// The job list never scrolls sideways (a menu focusing its items could otherwise nudge it).
+$('list').addEventListener('scroll', () => { if ($('list').scrollLeft) $('list').scrollLeft = 0; }, { passive: true });
 const update = (patch) => { Object.assign(state, { start: 0 }, patch); render(); if (!sheetOpen()) toTop(); };
 
 customElements.whenDefined('cds-multi-select').then(() => {
@@ -751,7 +763,19 @@ function clearAll() {
 $('clear').addEventListener('click', clearAll);
 
 // Removing one chip removes just that filter.
-$('chips').addEventListener('cds-dismissible-tag-closed', (e) => {
+// Carbon also caps the label inside each tag's shadow DOM; lift it so names aren't cut off.
+const fullTagSheet = new CSSStyleSheet();
+fullTagSheet.replaceSync('.cds--interactive--tag-children{max-inline-size:none}');
+async function fullTags(root) {
+  for (const t of root.querySelectorAll('cds-dismissible-tag')) {
+    await t.updateComplete;
+    const sr = t.shadowRoot;
+    if (sr && !sr.adoptedStyleSheets.includes(fullTagSheet)) sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, fullTagSheet];
+  }
+}
+$('locTags').addEventListener('cds-dismissible-tag-closed', (e) => onTagClosed(e));
+$('chips').addEventListener('cds-dismissible-tag-closed', (e) => onTagClosed(e));
+function onTagClosed(e) {
   const k = e.target.dataset.k || '';
   if (k === 'q') { $('q').value = ''; update({ q: '' }); }
   else if (k === 'remote') { $('remote').checked = false; update({ remote: false }); }
@@ -759,8 +783,8 @@ $('chips').addEventListener('cds-dismissible-tag-closed', (e) => {
   else if (k === 'exp') { $('exp').value = ''; store.set('jobzy.myExp', ''); update({ myExp: '' }); }
   else if (k === 'role') { $('role').value = ''; $('role').querySelectorAll('cds-radio-button').forEach((r) => { r.checked = r.value === ''; }); update({ role: '' }); }
   else if (k.startsWith('inv:')) { const next = new Set(state.investors); next.delete(k.slice(4)); state.investors = next; syncChecks(); update({}); }
-  else if (k.startsWith('loc:')) { const next = new Set(state.locs); next.delete(k.slice(4)); const v = [...next].join(','); $('loc').value = v; store.set('jobzy.locs', v); update({ locs: next }); }
-});
+  else if (k.startsWith('loc:')) { const next = new Set(state.locs); next.delete(k.slice(4)); const v = [...next].join(','); $('loc').value = v; $('loc').querySelectorAll('cds-multi-select-item').forEach((it) => { it.selected = next.has(it.value); }); store.set('jobzy.locs', v); update({ locs: next }); }
+}
 $('chips').addEventListener('click', (e) => { if (e.target.closest('#chipsClear')) clearAll(); });
 
 // ---------- Mobile bottom sheet ----------
