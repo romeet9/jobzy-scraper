@@ -17,8 +17,8 @@
 <style>
 /* Layout only. Every control is an official Carbon web component; colours and spacing come from
    Carbon tokens (.cds--white light, .cds--g100 dark) and the Carbon 8px spacing scale.
-   Desktop: header, filters fixed on the left, only the job list scrolls.
-   Mobile: the list fills the screen; filters live in a bottom bar that opens a bottom sheet. */
+   The job list fills the screen. Search and Filters sit in a floating dock at the bottom: on desktop the
+   filters open as a panel above the dock; on mobile the dock spans the width and filters open as a bottom sheet. */
 html,body{height:100%}
 body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 :not(:defined){visibility:hidden}
@@ -58,26 +58,17 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
 
 <div class="app" id="app">
   <style>
-  .app{position:fixed;top:48px;left:0;right:0;bottom:0;display:grid;grid-template-columns:var(--side-w,336px) minmax(0,1fr)}
-  /* Resizable, hideable filters column (desktop). Width and hidden state are remembered in this browser. */
-  .app.no-side{grid-template-columns:minmax(0,1fr)}
-  .app.no-side .side,.app.no-side .resizer{display:none}
-  .resizer{position:absolute;top:0;bottom:0;left:calc(var(--side-w,336px) - 4px);width:8px;z-index:10;cursor:col-resize;touch-action:none;outline:none}
-  .resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .11s}
-  .resizer:hover::after,.resizer.dragging::after{background:var(--cds-border-interactive)}
-  .resizer:focus-visible::after{background:var(--cds-focus);width:2px}
-  .app.resizing{cursor:col-resize;user-select:none}
-  .app.resizing *{pointer-events:none}
-  .side-head .acts cds-icon-button svg{fill:var(--cds-icon-primary)}
-  #showSide svg{fill:currentColor}
-  #showSide{flex:none}
-  .side{display:flex;flex-direction:column;background:var(--cds-layer-01);border-right:1px solid var(--cds-border-subtle-01);min-height:0}
-  .side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 8px 12px 16px;min-height:64px}
+  .app{position:fixed;top:48px;left:0;right:0;bottom:0}
+  .side{display:flex;flex-direction:column;background:var(--cds-layer-01);min-height:0;
+    position:fixed;z-index:8001;left:50%;bottom:calc(24px + 64px + 8px);width:min(720px,calc(100vw - 48px));max-height:min(calc(100dvh - 48px - 120px),760px);
+    border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow);
+    transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:transform .15s cubic-bezier(.2,0,.38,.9),opacity .15s,visibility 0s linear .15s}
+  .side.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .15s cubic-bezier(0,0,.38,.9),opacity .15s}
+  .side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 8px 12px 16px;min-height:56px;border-bottom:1px solid var(--cds-border-subtle-01)}
   .side-head h2{font-size:20px;line-height:28px;font-weight:400;margin:0}
   .side-head .acts{display:flex;align-items:center}
-  .side-search{padding:0 16px 16px;border-bottom:1px solid var(--cds-border-subtle-01)}
-  .side-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
-  .side-foot{display:none}
+  .side-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
+  .side-foot{display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01)}
   /* Carbon accordion: even 16px padding inside each section (Carbon's default leaves 25% empty on the right). */
   .side cds-accordion-item::part(content){padding-inline:16px !important;padding-block:4px 16px !important}
   .sec-title{display:flex;align-items:center;gap:8px}
@@ -86,23 +77,16 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .stack cds-checkbox{margin-top:4px}
   .field + .field,.hint + .field{margin-top:16px}
   .hint{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-helper)}
-  .sheet-close{display:none}
-  .scrim{display:none}
+  .scrim{position:fixed;inset:0;z-index:8000;background:var(--cds-overlay);opacity:0;pointer-events:none;transition:opacity .15s}
+  .scrim.open{opacity:1;pointer-events:auto}
   </style>
   <aside class="side" id="side" aria-label="Filters">
     <div class="side-head">
       <h2>Filters</h2>
       <div class="acts">
         <cds-button kind="ghost" size="sm" id="clear" hidden>Clear all</cds-button>
-        <cds-icon-button kind="ghost" size="sm" id="hideSide" align="bottom-end" class="desk-only">
-          <svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M28,4H4A2,2,0,0,0,2,6V26a2,2,0,0,0,2,2H28a2,2,0,0,0,2-2V6A2,2,0,0,0,28,4ZM4,6h6V26H4ZM28,26H12V6H28Z"/><polygon points="22.4 12.4 21 11 16 16 21 21 22.4 19.6 18.8 16 22.4 12.4"/></svg>
-          <span slot="tooltip-content">Hide filters</span>
-        </cds-icon-button>
         <cds-button kind="ghost" size="md" class="sheet-close" id="closeSheet">Close</cds-button>
       </div>
-    </div>
-    <div class="side-search">
-      <cds-search id="q" size="lg" label-text="Search roles" placeholder="Search title, company or city"></cds-search>
     </div>
     <div class="side-body">
       <cds-accordion id="acc" size="lg">
@@ -163,12 +147,11 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
       <cds-button kind="primary" size="lg" id="showResults">Show roles</cds-button>
     </div>
   </aside>
-  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Resize filters. Use the arrow keys, or press Enter to hide." tabindex="0" title="Drag to resize · double-click to reset"></div>
   <div class="scrim" id="scrim"></div>
 
   <style>
-  .list{overflow-y:auto;min-height:0}
-  .list-inner{max-width:1120px;padding:32px clamp(16px,3vw,48px) 64px}
+  .list{position:absolute;inset:0;overflow-y:auto;padding-bottom:calc(24px + 64px + 24px)}
+  .list-inner{max-width:1120px;margin:0 auto;padding:32px clamp(16px,3vw,48px) 32px}
   .listhead h1{font-size:32px;line-height:40px;font-weight:300;margin:0 0 8px;text-wrap:balance}
   .listhead p{margin:0;font-size:14px;line-height:20px;color:var(--cds-text-secondary);max-width:80ch}
   .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:16px;min-height:40px}
@@ -198,7 +181,12 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   .skel{padding:24px;background:var(--cds-layer-01)}
   #pager{margin-top:24px}
   #empty{margin-top:24px}
-  .bottombar{display:none}
+  /* Floating dock: search + Filters, centred at the bottom of the screen */
+  .bottombar{position:fixed;z-index:8002;left:50%;bottom:24px;transform:translateX(-50%);width:min(640px,calc(100vw - 48px));
+    display:flex;align-items:center;gap:8px;padding:8px;background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01);box-shadow:0 2px 6px var(--cds-shadow)}
+  .bottombar cds-search{flex:1}
+  .bottombar cds-button{flex:none}
+  .bottombar cds-button svg{fill:currentColor}
   </style>
   <main class="list" id="list">
     <div class="list-inner">
@@ -207,7 +195,6 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
         <p id="count" aria-live="polite">Loading the latest scan…</p>
       </div>
       <div class="toolbar">
-        <cds-button kind="tertiary" size="sm" id="showSide" class="desk-only" hidden>Show filters<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M28,4H4A2,2,0,0,0,2,6V26a2,2,0,0,0,2,2H28a2,2,0,0,0,2-2V6A2,2,0,0,0,28,4ZM4,6h6V26H4ZM28,26H12V6H28Z"/><polygon points="15.6 12.4 17 11 22 16 17 21 15.6 19.6 19.2 16 15.6 12.4"/></svg></cds-button>
         <div class="chips" id="chips"></div>
         <div class="views">
           <cds-dropdown id="sort" type="inline" title-text="Sort by" value="new">
@@ -237,9 +224,9 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
     </div>
   </main>
 
-  <nav class="bottombar" aria-label="Filters">
-    <span class="bb-count" id="bbCount">Loading…</span>
-    <cds-button kind="primary" size="lg" id="openSheet">
+  <nav class="bottombar" aria-label="Search and filters">
+    <cds-search id="q" size="lg" label-text="Search roles" placeholder="Search title, company or city"></cds-search>
+    <cds-button kind="primary" size="lg" id="openSheet" aria-controls="side" aria-expanded="false">
       Filters<svg slot="icon" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M18,28H14a2,2,0,0,1-2-2V18.41L4.59,11A2,2,0,0,1,4,9.59V6A2,2,0,0,1,6,4H26a2,2,0,0,1,2,2V9.59A2,2,0,0,1,27.41,11L20,18.41V26A2,2,0,0,1,18,28ZM6,6V9.59l8,8V26h4V17.59l8-8V6Z"/></svg>
     </cds-button>
   </nav>
@@ -247,27 +234,18 @@ cds-header-global-action svg{fill:var(--cds-icon-primary)}
   <style>
   /* ---------- Mobile and small tablets: filters in a bottom bar + bottom sheet ---------- */
   @media(max-width:1056px){
-    .app{display:block}
-    .resizer,.desk-only{display:none!important}
-    .app.no-side .side{display:flex}
-    .list{position:absolute;inset:0;overflow-y:auto;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+    .list{padding-bottom:calc(72px + 16px + env(safe-area-inset-bottom))}
     .list-inner{padding:24px 16px 32px}
     .listhead h1{font-size:28px;line-height:36px}
     .views{width:100%;justify-content:space-between}
-    .bottombar{display:flex;align-items:center;justify-content:space-between;gap:16px;position:fixed;left:0;right:0;bottom:0;z-index:7000;
-      padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--cds-layer-01);border-top:1px solid var(--cds-border-subtle-01);box-shadow:0 -2px 6px rgba(0,0,0,.12)}
-    .bb-count{font-size:14px;line-height:20px;color:var(--cds-text-secondary)}
-    .bottombar cds-button{flex:none}
-    .side{position:fixed;left:0;right:0;bottom:0;z-index:8001;height:min(88dvh,760px);border-right:0;border-top:1px solid var(--cds-border-subtle-01);
+    .bottombar{z-index:7000;left:0;right:0;bottom:0;transform:none;width:auto;gap:8px;
+      padding:12px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--cds-border-subtle-01);box-shadow:0 -2px 6px rgba(0,0,0,.12)}
+    .side{left:0;right:0;bottom:0;width:auto;height:min(88dvh,760px);max-height:none;opacity:1;border:0;border-top:1px solid var(--cds-border-subtle-01);
       transform:translateY(100%);visibility:hidden;transition:transform .24s cubic-bezier(.2,0,.38,.9),visibility 0s linear .24s;box-shadow:0 -4px 16px rgba(0,0,0,.24)}
     .side.open{transform:none;visibility:visible;transition:transform .24s cubic-bezier(0,0,.38,.9)}
     .side-head{padding:12px 8px 12px 16px;min-height:56px}
-    .side-search{padding-top:4px}
-    .sheet-close{display:block}
-    .side-foot{display:block;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--cds-border-subtle-01);background:var(--cds-layer-01)}
+    .side-foot{display:block;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
     .side-foot cds-button{width:100%;max-width:none}
-    .scrim{display:block;position:fixed;inset:0;z-index:8000;background:rgba(22,22,22,.5);opacity:0;pointer-events:none;transition:opacity .24s}
-    .scrim.open{opacity:1;pointer-events:auto}
   }
   @media(max-width:672px){
     .post{padding:16px !important}
@@ -463,78 +441,6 @@ const state = { data: null, role: '', investors: new Set(), q: '', remote: false
 const GRAD = /\b(intern|interns|internship|new grad|new graduate|graduate program(me)?|university|campus|early[- ]career|apprentice(ship)?|fellowship|co-?op)\b/i;
 const isGradPost = (j) => GRAD.test(j.title);
 const mobile = matchMedia('(max-width:1056px)');
-
-// ---------- Filters column: drag to resize, hide and show (desktop) ----------
-(() => {
-  const app = $('app'), grip = $('resizer');
-  const MIN = 240, DEF = 336, SNAP = 160;               // below SNAP while dragging hides the column
-  const max = () => Math.max(MIN, Math.min(560, Math.round(innerWidth * 0.45)));
-  const clamp = (w) => Math.min(max(), Math.max(MIN, Math.round(w)));
-  let width = clamp(Number(store.get('jobzy.sideW')) || DEF);
-  const setWidth = (w, save = true) => {
-    width = clamp(w);
-    app.style.setProperty('--side-w', `${width}px`);
-    grip.setAttribute('aria-valuenow', String(width)); grip.setAttribute('aria-valuemin', String(MIN)); grip.setAttribute('aria-valuemax', String(max()));
-    if (save) store.set('jobzy.sideW', String(width));
-  };
-  const setHidden = (hide, focus = false) => {
-    app.classList.toggle('no-side', hide);
-    $('showSide').hidden = !hide;
-    store.set('jobzy.sideHidden', hide ? '1' : '0');
-    if (focus) requestAnimationFrame(() => (hide ? $('showSide') : grip).focus());
-  };
-  setWidth(width, false);
-  setHidden(store.get('jobzy.sideHidden') === '1');
-
-  $('hideSide').addEventListener('click', () => setHidden(true, true));
-  $('showSide').addEventListener('click', () => setHidden(false, true));
-
-  // Drag with mouse, pen or touch.
-  let startX = 0, startW = 0;
-  grip.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    startX = e.clientX; startW = width;
-    grip.setPointerCapture(e.pointerId);
-    grip.classList.add('dragging'); app.classList.add('resizing');
-  });
-  grip.addEventListener('pointermove', (e) => {
-    if (!grip.hasPointerCapture(e.pointerId)) return;
-    const w = startW + e.clientX - startX;
-    if (w < SNAP) { grip.releasePointerCapture(e.pointerId); return setHidden(true); }
-    setWidth(w, false);
-  });
-  const end = (e) => {
-    if (grip.hasPointerCapture?.(e.pointerId)) grip.releasePointerCapture(e.pointerId);
-    grip.classList.remove('dragging'); app.classList.remove('resizing');
-    store.set('jobzy.sideW', String(width));
-  };
-  grip.addEventListener('pointerup', end);
-  grip.addEventListener('pointercancel', end);
-  grip.addEventListener('lostpointercapture', () => { grip.classList.remove('dragging'); app.classList.remove('resizing'); store.set('jobzy.sideW', String(width)); });
-  grip.addEventListener('dblclick', () => setWidth(DEF));
-
-  // Keyboard: arrows resize (Shift for bigger steps), Home/End go to min/max, Enter hides.
-  grip.addEventListener('keydown', (e) => {
-    const step = e.shiftKey ? 48 : 16;
-    if (e.key === 'ArrowLeft') setWidth(width - step);
-    else if (e.key === 'ArrowRight') setWidth(width + step);
-    else if (e.key === 'Home') setWidth(MIN);
-    else if (e.key === 'End') setWidth(max());
-    else if (e.key === 'Enter') setHidden(true, true);
-    else return;
-    e.preventDefault();
-  });
-
-  // Shortcut: Ctrl/⌘ + B toggles the filters (desktop, not while typing).
-  addEventListener('keydown', (e) => {
-    if (mobile.matches || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey) return;
-    if (location.hash === '#applications') return;
-    e.preventDefault();
-    setHidden(!app.classList.contains('no-side'), true);
-  });
-  addEventListener('resize', () => setWidth(width, false));
-})();
 
 // ---------- Light / dark theme ----------
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -735,9 +641,7 @@ function render() {
   const pool = (state.data.jobs || []).filter((j) => !(state.hideGrad && isGradPost(j)));
   [...$('role').querySelectorAll('cds-radio-button')].forEach((r) => { r.labelText = `${ROLE_LABEL[r.value]} (${r.value ? pool.filter((j) => j.role === r.value).length : pool.length})`; });
   $('hideGrad').labelText = state.hideGrad ? `Hide intern & new grad roles (${gradN} hidden)` : `Hide intern & new grad roles (${gradN})`;
-  $('bbCount').textContent = `${n} role${list.length === 1 ? '' : 's'}`;
   $('openSheet').firstChild.textContent = f.length ? `Filters (${f.length})` : 'Filters';
-  $('showSide').firstChild.textContent = f.length ? `Show filters (${f.length})` : 'Show filters';
   $('showResults').textContent = `Show ${n} role${list.length === 1 ? '' : 's'}`;
   const p = $('pager');
   p.totalItems = list.length; p.pageSize = state.size; p.start = state.start;
@@ -861,9 +765,16 @@ $('chips').addEventListener('click', (e) => { if (e.target.closest('#chipsClear'
 
 // ---------- Mobile bottom sheet ----------
 const sheetOpen = () => $('side').classList.contains('open');
-function openSheet() { $('side').classList.add('open'); $('scrim').classList.add('open'); $('side').setAttribute('aria-modal', 'true'); $('side').setAttribute('role', 'dialog'); }
-function closeSheet() { $('side').classList.remove('open'); $('scrim').classList.remove('open'); $('side').removeAttribute('aria-modal'); $('side').removeAttribute('role'); toTop(); $('openSheet').focus(); }
-$('openSheet').addEventListener('click', openSheet);
+function openSheet() { $('side').classList.add('open'); $('scrim').classList.add('open'); $('side').setAttribute('aria-modal', 'true'); $('side').setAttribute('role', 'dialog'); $('openSheet').setAttribute('aria-expanded', 'true'); }
+function closeSheet() { $('side').classList.remove('open'); $('scrim').classList.remove('open'); $('side').removeAttribute('aria-modal'); $('side').removeAttribute('role'); $('openSheet').setAttribute('aria-expanded', 'false'); toTop(); $('openSheet').focus(); }
+$('openSheet').addEventListener('click', () => (sheetOpen() ? closeSheet() : openSheet()));
+// "/" jumps to search, as on most job boards (not while typing in a field).
+addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || location.hash === '#applications') return;
+  const t = e.composedPath()[0];
+  if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+  e.preventDefault(); $('q').focus();
+});
 $('closeSheet').addEventListener('click', closeSheet);
 $('showResults').addEventListener('click', closeSheet);
 $('scrim').addEventListener('click', closeSheet);
@@ -871,7 +782,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && sheetOpen() && !$('jd').open) closeSheet();
   if (e.key === '/' && !mobile.matches && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && !document.activeElement?.closest?.('cds-search, cds-multi-select')) { e.preventDefault(); $('q').focus(); }
 });
-mobile.addEventListener('change', () => { if (!mobile.matches) closeSheet(); });
+mobile.addEventListener('change', () => { if (sheetOpen()) closeSheet(); });
 
 // ---------- Views: Jobs and Applications ----------
 window.Jobzy = { rerender: () => { if (state.data) render(); } };
